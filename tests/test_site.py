@@ -37,6 +37,16 @@ def test_home_does_not_download_lesson_modules(page):
     assert not [u for u in loaded if "mod-teacher.js" in u], "parents must not download the teacher console"
 
 
+def test_whatsapp_links_are_resolved_and_open_safely():
+    app = open(os.path.join(ROOT, "app.js"), encoding="utf-8").read()
+    assert ".replaceAll('${WA}',WA)" in app, "translated HTML must interpolate the WhatsApp URL"
+    links = re.findall(r'<a\b[^>]*href="\$\{WA\}"[^>]*>', app)
+    assert len(links) >= 5, "expected all WhatsApp entry points to use the shared URL"
+    for link in links:
+        assert 'target="_blank"' in link, f"WhatsApp link should open in a new tab: {link}"
+        assert 'rel="noopener noreferrer"' in link, f"WhatsApp link should be isolated from the opener: {link}"
+
+
 def test_sync_url_lives_only_in_config():
     app = open(os.path.join(ROOT, "app.js")).read()
     assert "script.google.com/macros" not in app
