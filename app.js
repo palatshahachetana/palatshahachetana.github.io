@@ -281,7 +281,7 @@ const acts={
   go(){if(sess.phase!=='ask'||!/\d/.test(sess.input))return;answer(String(parseInt(sess.input,10)))},
   next(){next()},
   teach(){kid.teach=(kid.teach||0)+1;sess.taught=true;saveKid()},
-  tlock(){tpin='';tdata=null;tsel=null;gTok=null;tTedit=null;tview='today';sciTeacherPreview=false;sciChapter=null;sciAnswers={};sciActivityAnswer=null;msg='';try{google.accounts.id.disableAutoSelect()}catch(e){}render()},
+  tlock(){tpin='';tdata=null;tsel=null;gTok=null;tTedit=null;tview='today';sciTeacherPreview=false;sciChapter=null;sciAnswers={};sciActivityAnswer=null;sciParticleState='solid';msg='';try{google.accounts.id.disableAutoSelect()}catch(e){}render()},
   ttab(d){tview=d.t;tsel=null;trm=null;armed=null;msg='';render()},
   tsel(d){tsel=d.id;armed=null;render();window.scrollTo(0,0)},
   tback(){tsel=null;armed=null;render()},
@@ -295,8 +295,9 @@ const acts={
 };
 
 Object.assign(acts,{
-  sciOpen(d){if(sciTeacherPreview){if(!tdata)return;sciChapter=+d.id;sciAnswers={};sciActivityAnswer=null;render();window.scrollTo(0,0);return}if(!kid||!kid.scienceEnabled)return;const id=kid.id,pin=kidPin,name=kid.name;S.login(id,pin,name).then(s=>{kid=s;if(!s.scienceEnabled){sciChapter=null;render();return}sciChapter=+d.id;sciAnswers={};sciActivityAnswer=null;render();window.scrollTo(0,0)}).catch(()=>{kid=null;kidPin='';sciChapter=null;render()})},
-  sciBack(){sciChapter=null;sciAnswers={};sciActivityAnswer=null;render()},
+  sciOpen(d){if(sciTeacherPreview){if(!tdata)return;sciChapter=+d.id;sciAnswers={};sciActivityAnswer=null;sciParticleState='solid';render();window.scrollTo(0,0);return}if(!kid||!kid.scienceEnabled)return;const id=kid.id,pin=kidPin,name=kid.name;S.login(id,pin,name).then(s=>{kid=s;if(!s.scienceEnabled){sciChapter=null;render();return}sciChapter=+d.id;sciAnswers={};sciActivityAnswer=null;sciParticleState='solid';render();window.scrollTo(0,0)}).catch(()=>{kid=null;kidPin='';sciChapter=null;render()})},
+  sciBack(){sciChapter=null;sciAnswers={};sciActivityAnswer=null;sciParticleState='solid';render()},
+  sciParticle(d){if(!sciTeacherPreview&&!kid?.scienceEnabled)return;sciParticleState=['solid','liquid','gas'].includes(d.state)?d.state:'solid';render()},
   sciPreviewExit(){if(!tdata)return;sciTeacherPreview=false;sciChapter=null;sciAnswers={};sciActivityAnswer=null;tview='today';render()},
   sciActivity(d){if(sciTeacherPreview){if(!tdata)return;sciActivityAnswer=+d.i;render();return}if(!kid||!kid.scienceEnabled)return;sciActivityAnswer=+d.i;render()},
   sciAnswer(d){if(sciTeacherPreview){if(!tdata||sciAnswers[d.q]!=null)return;sciAnswers[d.q]=+d.i;render();return}if(!kid||!kid.scienceEnabled||sciAnswers[d.q]!=null)return;sciAnswers[d.q]=+d.i;render()},
@@ -1391,7 +1392,7 @@ Object.assign(acts,{pvout(){pv=null;render()}});
 const FUNV=['buddy','island','boss','duel','events','read','challenge','invite'];
 
 /* ====== Grade 4 Science Lab (available only to students enabled by Chetana) ====== */
-let sciChapter=null,sciAnswers={},sciActivityAnswer=null,sciAutoTried=false,sciTeacherPreview=false;
+let sciChapter=null,sciAnswers={},sciActivityAnswer=null,sciAutoTried=false,sciTeacherPreview=false,sciParticleState='solid';
 function sciProgress(){return kid&&kid.progress||{}}
 function sciencePage(teacherPreview=false){
   const preview=!!teacherPreview&&!!tdata;
@@ -1409,7 +1410,7 @@ function sciencePage(teacherPreview=false){
     const score=q.reduce((n,x,i)=>n+(sciAnswers[i]===x.answer?1:0),0),allDone=answered===q.length;
     return `<section class="sci-top"><button class="btn ghost" data-act="sciBack">← All chapters</button><span class="pill">CHAPTER ${c.id} OF 8</span></section>
       <section class="sci-hero ${c.theme}"><div class="sci-emoji">${c.icon}</div><div><p class="sci-kicker">SCIENCE EXPLORER</p><h1>${esc(c.title)}</h1><p>${esc(c.tagline)}</p></div></section>
-      <section class="sci-card"><h2>🌟 The big idea</h2><p>${c.intro}</p>${scienceVisual(c)}<h3>🔎 Remember these</h3><ul class="sci-facts">${(c.facts||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>
+      <section class="sci-card"><h2>🌟 The big idea</h2><p class="sci-intro">${esc(c.intro)}</p>${scienceVisual(c)}<h3>🔎 Explore the key ideas</h3><p class="sci-helper">Tap each idea to open a short explanation.</p><div class="sci-fact-list">${(c.facts||[]).map((x,i)=>{const label=(x.split(':')[0]||x.split('.')[0]||x).trim();return `<details class="sci-fact" ${i===0?'open':''}><summary><span>${i+1}</span>${esc(label.length>58?label.slice(0,55)+'…':label)}</summary><p>${esc(x)}</p></details>`}).join('')}</div></section>
       <section class="sci-card"><h2>🧪 Try this mini activity</h2><h3>${esc(c.activity.title)}</h3><p>${c.activity.prompt}</p>
         <div class="sci-options">${c.activity.choices.map((v,i)=>`<button class="sci-option ${sciActivityAnswer===i?'chosen':''}" data-act="sciActivity" data-i="${i}">${esc(v)}</button>`).join('')}</div>
         ${sciActivityAnswer==null?'':`<p class="sci-feedback ${sciActivityAnswer===c.activity.answer?'right':'tryagain'}" role="status">${sciActivityAnswer===c.activity.answer?'⭐ '+esc(c.activity.correct):'💡 '+esc(c.activity.hint)}</p>`}
@@ -1428,7 +1429,7 @@ function sciencePage(teacherPreview=false){
   <p class="small muted center">${preview?'Teacher preview only · No student progress or stars are saved.':'Your chapter progress and stars are saved to your student account.'}</p>`;
 }
 function scienceVisual(c){
-  if(c.visual==='particles')return `<div class="sci-visual"><div class="particle-set"><div class="particle-label">SOLID</div><div class="particles tight">${'<i></i>'.repeat(16)}</div></div><div class="particle-set"><div class="particle-label">LIQUID</div><div class="particles loose">${'<i></i>'.repeat(16)}</div></div><div class="particle-set"><div class="particle-label">GAS</div><div class="particles spread">${'<i></i>'.repeat(16)}</div></div></div><p class="small muted">The tiny dots represent molecules. Notice how their spacing and movement differ.</p>`;
+  if(c.visual==='particles'){const state=sciParticleState,descriptions={solid:'Particles are packed very close together. They vibrate in place and keep a fixed shape.',liquid:'Particles stay close but can slide past one another. A liquid flows and takes the shape of its container.',gas:'Particles are far apart and move freely in all directions. A gas spreads to fill its container.'};return `<div class="sci-simulator"><div class="sci-sim-head"><b>🔬 Particle explorer</b><span>Choose a state of matter</span></div><div class="sci-sim-tabs" role="group" aria-label="Choose a state of matter">${['solid','liquid','gas'].map(x=>`<button class="sci-sim-tab ${state===x?'active':''}" data-act="sciParticle" data-state="${x}" aria-pressed="${state===x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}</div><div class="sci-sim-stage"><div class="particle-label">${state.toUpperCase()} · MOLECULES</div><div class="particles ${state==='solid'?'tight':state==='liquid'?'loose':'spread'}" aria-label="Illustration of ${state} molecules">${'<i></i>'.repeat(16)}</div></div><p class="sci-sim-description" aria-live="polite">${descriptions[state]}</p></div><p class="small muted">Try all three buttons. Compare the distance between molecules and how freely they can move.</p>`;}
   if(c.visual==='watercycle')return `<div class="sci-visual cycle"><span>☀️ Sun heats water</span><b>→</b><span>💨 Evaporation</span><b>→</b><span>☁️ Condensation</span><b>→</b><span>🌧️ Precipitation</span><b>↻</b></div>`;
   if(c.visual==='air')return `<div class="sci-air"><div style="width:78%">Nitrogen 78%</div><div style="width:21%">Oxygen 21%</div><div style="width:1%">Other</div></div><p class="small muted">The textbook gives nitrogen 78%, oxygen 21%, carbon dioxide 0.03% and other gases and substances 0.97%.</p>`;
   if(c.visual==='water')return `<div class="sci-visual water-steps"><span>💧 Water</span><b>→</b><span>🫙 Settle</span><b>→</b><span>🧺 Filter</span><b>→</b><span>✨ Cleaner water</span></div>`;

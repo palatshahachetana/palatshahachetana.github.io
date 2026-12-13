@@ -328,3 +328,57 @@ details.card h4{margin:14px 0 4px;font-size:15px;color:var(--accent)}details.car
 @media(max-width:560px){.sci-banner,.sci-hero{align-items:flex-start;padding:1rem;gap:.8rem}.sci-orbit,.sci-emoji{flex-basis:62px;width:62px;height:62px;font-size:2rem;border-radius:18px}.sci-banner h1,.sci-hero h1{font-size:1.55rem}.sci-kid-link{flex-wrap:wrap}.sci-kid-link small{width:100%;margin-left:2.8rem}}
 
 .sci-facts{padding-left:1.3rem;line-height:1.65}.sci-facts li{padding:.25rem 0;color:#405667}.sci-facts li::marker{color:#27958b}
+
+/* Science Lab: fixed high-contrast lesson palette, independent of device dark mode. */
+.sci-banner,.sci-hero,.sci-welcome,.sci-card,.sci-gate{color:#243746;color-scheme:light}
+.sci-banner{background:linear-gradient(120deg,#e8f4ff,#f0f5ff);border-color:#c7dced}
+.sci-hero{background:linear-gradient(120deg,#e8f4ff,#f0f5ff);border:1px solid #c7dced}
+.sci-hero.peach{background:linear-gradient(120deg,#fff1e4,#fff8ee)}
+.sci-hero.mint{background:linear-gradient(120deg,#e9f8ee,#f4fbf5)}
+.sci-hero.lavender{background:linear-gradient(120deg,#f1edff,#edf5ff)}
+.sci-banner h1,.sci-hero h1,.sci-card h2,.sci-card h3{color:#17324d!important}
+.sci-banner p,.sci-hero p,.sci-card p,.sci-welcome p,.sci-facts li,.sci-fact p{color:#34495e!important}
+.sci-kicker,.sci-ch-num{color:#315d7c!important}
+.sci-card{background:#fff;border-color:#d7e1e9}
+.sci-welcome{background:#f0f7fc;border-color:#cbdce9}
+.sci-card h3{margin-top:1rem;color:#176b68!important}
+.sci-card .sci-helper{color:#526779!important;margin:.1rem 0 .7rem}
+.sci-fact-list{display:grid;gap:.55rem;margin-top:.65rem}
+.sci-fact{border:1px solid #d6e1e8;border-radius:13px;background:#f7fafc;overflow:hidden}
+.sci-fact summary{display:flex;align-items:center;gap:.7rem;padding:.8rem 1rem;color:#203b50;font-weight:800;cursor:pointer;list-style:none}
+.sci-fact summary::-webkit-details-marker{display:none}
+.sci-fact summary::after{content:'+';margin-left:auto;color:#087e78;font-size:1.25rem}
+.sci-fact[open] summary::after{content:'−'}
+.sci-fact summary span{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:#d9efed;color:#075e59;font-size:.85rem}
+.sci-fact p{padding:0 1rem 1rem 3.8rem;margin:0;line-height:1.6}
+.sci-simulator{border:1px solid #cbdde9;border-radius:16px;padding:1rem;background:#f2f8fc;margin:.9rem 0}
+.sci-sim-head{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;color:#203b50}
+.sci-sim-head span{font-size:.88rem;color:#526779}
+.sci-sim-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0}
+.sci-sim-tab{border:1px solid #b8cbd8;border-radius:999px;padding:.55rem 1rem;background:#fff;color:#23435a;font-weight:800;cursor:pointer}
+.sci-sim-tab.active{background:#145f75;border-color:#145f75;color:#fff}
+.sci-sim-stage{background:#fff;border:1px solid #d6e3eb;border-radius:13px;padding:.9rem;text-align:center}
+.sci-sim-stage .particle-label{color:#315d7c}
+.sci-sim-stage .particles{width:min(100%,280px);margin:.5rem auto;height:115px;background:#e8f3f9;grid-template-columns:repeat(4,13px);gap:5px}
+.sci-sim-stage .particles.loose{gap:12px 10px}
+.sci-sim-stage .particles.spread{grid-template-columns:repeat(4,9px);gap:16px 22px;background:#edf0fc}
+.sci-sim-description{margin:.75rem 0 0!important;color:#263f52!important;font-weight:650}
+.sci-option{background:#fff;color:#203b50;border-color:#b9cbd8}
+.sci-option.chosen{background:#dff3ef;color:#124f4b;border-color:#168078}
+.sci-feedback.right{background:#e3f6e9;color:#155b34!important}
+.sci-feedback.tryagain{background:#fff2d9;color:#704b12!important}
+.sci-result{background:#eaf4fc;color:#203b50}
+.sci-result p{color:#34495e!important}
+.sci-gate{background:#eff7fc;border-color:#cbdce9}
+.sci-gate h1{color:#17324d}
+.sci-gate p{color:#34495e!important}
+@media(max-width:560px){.sci-fact p{padding-left:1rem}.sci-sim-head{display:block}.sci-sim-head span{display:block}}
+.sci-sim-stage .particles.tight i{animation:sci-vibrate 1.8s ease-in-out infinite alternate}
+.sci-sim-stage .particles.loose i{animation:sci-flow 2.8s ease-in-out infinite alternate}
+.sci-sim-stage .particles.spread i{animation:sci-drift 2.1s ease-in-out infinite alternate}
+.sci-sim-stage .particles i:nth-child(2n){animation-delay:-.7s}
+.sci-sim-stage .particles i:nth-child(3n){animation-delay:-1.2s}
+@keyframes sci-vibrate{from{transform:translate(0,0)}to{transform:translate(1px,-1px)}}
+@keyframes sci-flow{from{transform:translate(-2px,1px)}to{transform:translate(2px,-2px)}}
+@keyframes sci-drift{from{transform:translate(-5px,3px)}to{transform:translate(6px,-4px)}}
+@media(prefers-reduced-motion:reduce){.sci-sim-stage .particles i{animation:none!important}}
