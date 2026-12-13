@@ -168,7 +168,7 @@ function summary(kind, o) {
 }
 const today_ = function () { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'); };
 function safe(s) { const o = JSON.parse(JSON.stringify(s)); delete o.pinHash; delete o.pin; o.hasPin = !!s.pinHash; return o; }
-function kidView(s) { const o = { id: s.id, name: s.name, grade: s.grade, level: s.level, note: s.note, mistakes: s.mistakes }; KEEP.forEach(function (k) { o[k] = s[k]; }); return o; }
+function kidView(s) { const o = { id: s.id, name: s.name, grade: s.grade, level: s.level, note: s.note, mistakes: s.mistakes, scienceEnabled: s.scienceEnabled === true }; KEEP.forEach(function (k) { o[k] = s[k]; }); return o; }
 function clip(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n); }
 
 /* ---------------- requests ---------------- */

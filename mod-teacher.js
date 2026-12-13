@@ -150,6 +150,7 @@ function studentDetail(){const s=T('students').find(x=>x.id===tsel);if(!s){tsel=
    <label>Status<select id="es-status"><option value="active">Active</option><option value="left" ${s.status==='left'?'selected':''}>Left</option></select></label></div>
   <div class="row"><label>Reading level<select id="es-level">${LEVELS.map((l,i)=>`<option value="${i}" ${i==(s.level||0)?'selected':''}>${l}</option>`).join('')}</select></label>
    <label>${SYNC_URL?'New PIN (leave empty to keep)':'PIN'}<input id="es-pin" value="${SYNC_URL?'':esc(s.pin||'')}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" ${SYNC_URL?'':'required'}></label></div>
+  ${isOwner()?`<label class="ckband"><input type="checkbox" id="es-science" ${s.scienceEnabled?'checked':''}> Enable access to the Grade 4 Science Lab for this student</label>`:''}
   <label>Note for the child and parents<textarea id="es-note" rows="2" maxlength="300">${esc(s.note||'')}</textarea></label>
   <div class="row"><button class="btn navy">Save</button><button type="button" class="btn bad" data-act="tdelstudent">${armed==='s'?'Tap again to delete':'Delete student'}</button></div>
   <p class="small muted">If a child stops coming, set Status to Left instead of deleting, so fee and class history stay.</p></form>
@@ -206,7 +207,7 @@ Object.assign(acts,{
   tbedit(d){tedit=d.id;armed=null;render()},tbcancel(){tedit=null;armed=null;render()},
   tdelbatch(){if(armed!=='b'){armed='b';render();return}const id=tedit;tedit=null;tDelK('batches',id)},
   tunpaid(d){if(armed!=='f'+d.id){armed='f'+d.id;render();return}tDelK('fees','f_'+d.id+'_'+tmonth)},
-  econvert(d){if(!confirm('Has the parent agreed to us keeping their child’s details? (See the Privacy page.)'))return;const e=T('enquiries').find(x=>x.id===d.id);const s={id:newId('s'),name:e.child||e.parent.split(' ')[0],grade:e.grade,parent:e.parent,phone:e.phone,pin:String(rnd(1000,9999)),level:0,note:'',mistakes:[],status:'active',start:today(),consent:today()};
+  econvert(d){if(!confirm('Has the parent agreed to us keeping their child’s details? (See the Privacy page.)'))return;const e=T('enquiries').find(x=>x.id===d.id);const s={id:newId('s'),name:e.child||e.parent.split(' ')[0],grade:e.grade,parent:e.parent,phone:e.phone,pin:String(rnd(1000,9999)),level:0,note:'',mistakes:[],scienceEnabled:false,status:'active',start:today(),consent:today()};
     e.status='Joined';S.tPut(tpin,'enquiries',e).then(()=>putStudent(s)).then(()=>{tview='students';tsel=s.id;msg='Student added with PIN '+s.pin+'. Tell the child, then fill in the rest.';render()}).catch(tfail)},
   tbackup(){const blob=new Blob([JSON.stringify(tdata,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='chetanas-tutoring-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()}
 });
@@ -218,6 +219,7 @@ Object.assign(forms,{
     if(pin&&!/^\d{4}$/.test(pin)||!SYNC_URL&&!pin){msg='The PIN must be 4 digits.';render();return}
     const o=Object.assign({},s,{name:val('es-name'),grade:val('es-grade'),board:val('es-board'),school:val('es-school'),batch:val('es-batch'),parent:val('es-parent'),phone:val('es-phone'),
       fee:val('es-fee').replace(/\D/g,''),start:val('es-start'),status:val('es-status'),level:+val('es-level'),note:val('es-note')});
+    if(isOwner())o.scienceEnabled=!!(document.getElementById('es-science')||{}).checked;
     if(o.status==='left'){if(!o.leftOn)o.leftOn=today()}else delete o.leftOn;
     if(pin)o.pin=pin;else delete o.pin;putStudent(o)},
   savebatch(){const days=[...document.querySelectorAll('input[name=bday]:checked')].map(x=>+x.value),link=val('bt-link');

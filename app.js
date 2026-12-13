@@ -177,6 +177,7 @@ function learn(){return `<a class="kwban" href="#challenge"><span class="kwban-i
 <section class="grid">
 <a class="card lib big" href="#phonics"><span class="pill">Grades 1–2</span><b>English reading and writing</b><span>7 chapters, from hearing sounds to writing sentences. Pictures, letter tiles and animations.</span></a>
 <a class="card lib big" href="#grammar"><span class="pill">Grade 3 and up</span><b>English grammar</b><span>9 chapters: nouns, pronouns, tenses, adjectives and adverbs, articles, prepositions, agreement, punctuation, conjunctions. 50 questions each.</span></a>
+<a class="card lib big" href="#science"><span class="pill">Grade 4 · Selected students</span><b>🔬 Science Lab</b><span>8 interactive chapters with visual explanations, safe activities and quizzes. Access is enabled individually by Chetana ma’am.</span></a>
 <a class="card lib big" href="#maths"><span class="pill">Grade 3 and up</span><b>Maths</b><span>14 chapters with a concept page and 50 practice questions each, including real-life problems.</span></a>
 <a class="card lib big" href="#bhasha"><span class="pill">Beginners, Grade 1 up</span><b>Marathi &amp; Hindi</b><span>10 chapters on the Devanagari script: every vowel and consonant, look-alikes, the full barakhadi, nasal marks, joint letters, words and numbers.</span></a>
 <a class="card lib big" href="#mgram"><span class="pill">Grade 3 and up</span><b>Marathi grammar <span class="dev">मराठी व्याकरण</span></b><span>6 chapters: parts of speech, gender (तो/ती/ते), number, opposites, same-meaning words, tense. 50 questions each.</span></a>
@@ -211,7 +212,7 @@ function kidHome(){const st=streak(kid),tr=tricky(kid);return `<div id="funslot"
 <div class="card center"><div class="stat">${st}</div><div class="muted small">day${st===1?'':'s'} in a row</div></div>
 <div class="card center"><div class="stat">${kid.teach||0}</div><div class="muted small">teach-back missions</div></div></div>
 ${kid.note?`<div class="card"><b>From Chetana ma'am:</b> ${esc(kid.note)}</div>`:''}</section>
-${kidAssigned()}${tonight()}
+${kidAssigned()}${kid.scienceEnabled?`<a class="sci-kid-link" href="#science"><span>🔬</span><b>Science Lab</b><small>Explore your Grade 4 science chapters →</small></a>`:''}${tonight()}
 <section class="stack"><h2>Today's missions</h2><div class="grid">
 ${GK.map(k=>{const s=stat(kid,k);return `<div class="card stack"><h3>${G[k].name}</h3><p class="muted small">${G[k].sub}</p>
 <div class="bar" role="img" aria-label="${s.m} of ${s.total} mastered"><i style="width:${s.m/s.total*100}%"></i></div><p class="small muted">${s.m} of ${s.total} mastered</p>
@@ -292,6 +293,15 @@ const acts={
     try{navigator.clipboard.writeText(t.value).then(done).catch(()=>{t.select()})}catch(e){t.select()}},
   edel(d){if(armed!==d.id){armed=d.id;render();return}S.tDel(tpin,'enquiries',d.id).then(()=>{tdata.enquiries=tdata.enquiries.filter(x=>x.id!==d.id);armed=null;render()}).catch(tfail)}
 };
+
+Object.assign(acts,{
+  sciOpen(d){if(!kid||!kid.scienceEnabled)return;const id=kid.id,pin=kidPin,name=kid.name;S.login(id,pin,name).then(s=>{kid=s;if(!s.scienceEnabled){sciChapter=null;render();return}sciChapter=+d.id;sciAnswers={};sciActivityAnswer=null;render();window.scrollTo(0,0)}).catch(()=>{kid=null;kidPin='';sciChapter=null;render()})},
+  sciBack(){sciChapter=null;sciAnswers={};sciActivityAnswer=null;render()},
+  sciActivity(d){if(!kid||!kid.scienceEnabled)return;sciActivityAnswer=+d.i;render()},
+  sciAnswer(d){if(!kid||!kid.scienceEnabled||sciAnswers[d.q]!=null)return;sciAnswers[d.q]=+d.i;render()},
+  sciRetry(){sciAnswers={};render()},
+  sciComplete(d){const c=(window.SCIENCE_DATA||[]).find(x=>x.id===+d.id);if(!kid||!kid.scienceEnabled||!c)return;const id=kid.id,pin=kidPin,name=kid.name;S.login(id,pin,name).then(s=>{kid=s;if(!s.scienceEnabled){sciChapter=null;render();return}kid.progress=kid.progress||{};const k='sc'+c.id;if(!(kid.progress[k]||{}).done){kid.progress[k]={b:3,done:true};addStars(5);saveKid()}else render()}).catch(()=>{kid=null;kidPin='';sciChapter=null;render()})}
+});
 const forms={
   addstudent(){const pin=val('as-pin');if(!/^\d{4}$/.test(pin)){msg='The PIN must be 4 digits.';render();return}
     putStudent({id:newId('s'),name:val('as-name'),grade:val('as-grade'),pin,level:0,note:'',mistakes:[]})},
@@ -620,7 +630,8 @@ const S14=[lv=>{const d=rnd(4,10),a=rnd(1,d-2),b=rnd(1,d-a-1);return fst(`${one(
 const eg=(t,b)=>`<div class="eg"><b>${t}</b><br>${b}</div>`;
 /* ====== chapter modules: shared engine ====== */
 const MODS={phonics:{name:'Phonics',title:'Phonics: reading and writing',key:'ph',ch:PH,guide:GUIDE,gnote:'A quick reference for teaching reading and writing in Grades 1 and 2. The Kids\u2019 self study chapters follow the same levels. The full guide with printable worksheets is in the Reading &amp; Writing Made Easy document.'},
- maths:{name:'Maths',title:'Maths: from adding to fractions',key:'ma',ch:null,guide:null,src:'mod-maths.js',n:14,gnote:'A quick reference for each maths chapter: the big idea, how to teach it, the tricks, and the mistakes to watch for. The Kids\u2019 self study chapters follow the same order.'}};
+ maths:{name:'Maths',title:'Maths: from adding to fractions',key:'ma',ch:null,guide:null,src:'mod-maths.js',n:14,gnote:'A quick reference for each maths chapter: the big idea, how to teach it, the tricks, and the mistakes to watch for. The Kids\u2019 self study chapters follow the same order.'},
+ science:{name:'Science',title:'Science Lab: Grade 4',key:'sc',ch:null,guide:null,src:'mod-science.js',n:8,gnote:'Explore Grade 4 Science with visual explanations, safe activities and short quizzes.'}};
 let cm='phonics';
 const chOf=(m,n)=>(MODS[m].ch||[]).find(c=>c.n==n);
 /* ====== lesson modules load only when needed ====== */
@@ -1342,7 +1353,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(f){e.preventDefault();forms[f.dataset.form](f)}});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-change="estatus"]');if(el){const en=tdata.enquiries.find(x=>x.id===el.dataset.id);en.status=el.value;S.tPut(tpin,'enquiries',en).then(render).catch(tfail)}});
 
-const TITLES={parent:'Parent progress page',camps:'Holiday camps',buddy:'Study buddy',island:'My island',boss:'Boss battles',duel:'Beat your parent',events:'Festival events',read:'Read-aloud stars',challenge:'Free monthly maths challenge',invite:'Invite a friend',home:'Grades 1–10 tuition in Hinjawadi, Pune and online',programmes:'Programmes',about:'About Chetana',learn:'Free learning library',faq:'Questions parents ask',book:'Book a free demo class',check:'Free 10-minute starting check',world:'Kids’ World',pune:'Pune Ride',privacy:'Privacy',guide:'Parent guide',kids:'Kids’ Zone',teacher:'Teacher console',practice:'Practice',toys:'3D toys',notfound:'Page not found'};
+const TITLES={parent:'Parent progress page',camps:'Holiday camps',buddy:'Study buddy',island:'My island',boss:'Boss battles',duel:'Beat your parent',events:'Festival events',read:'Read-aloud stars',challenge:'Free monthly maths challenge',invite:'Invite a friend',home:'Grades 1–10 tuition in Hinjawadi, Pune and online',programmes:'Programmes',about:'About Chetana',learn:'Free learning library',faq:'Questions parents ask',book:'Book a free demo class',check:'Free 10-minute starting check',world:'Kids’ World',pune:'Pune Ride',privacy:'Privacy',guide:'Parent guide',science:'Science Lab · Grade 4',kids:'Kids’ Zone',teacher:'Teacher console',practice:'Practice',toys:'3D toys',notfound:'Page not found'};
 function setTitle(){const t=MODS[view]?MODS[view].title:TITLES[view]||'';document.title=(t?t+' · ':'')+'Chetana’s Tutoring'}
 function funSlots(){const el=document.getElementById('funslot');if(el&&window.funReady)el.innerHTML=el.dataset.k==='zone'?funZone():buddyMini()}
 
@@ -1377,11 +1388,54 @@ Object.assign(forms,{
 Object.assign(acts,{pvout(){pv=null;render()}});
 
 const FUNV=['buddy','island','boss','duel','events','read','challenge','invite'];
+
+/* ====== Grade 4 Science Lab (available only to students enabled by Chetana) ====== */
+let sciChapter=null,sciAnswers={},sciActivityAnswer=null,sciAutoTried=false;
+function sciProgress(){return kid&&kid.progress||{}}
+function sciencePage(){
+  if(!kid){
+    if(!sciAutoTried){sciAutoTried=true;const sv=ls.get('ct_kid');if(sv){S.login(sv.id,sv.pin).then(s=>{kid=s;kidPin=sv.pin;render()}).catch(()=>{})}}
+    return `<section class="sci-gate"><div class="sci-orbit">🔬</div><span class="pill">GRADE 4 · SCIENCE</span><h1>Welcome to the Science Lab!</h1><p>Sign in to Kids’ Zone first. Chetana ma’am gives access to selected students.</p><a class="btn go big" href="#kids">Sign in to Kids’ Zone</a></section>`;
+  }
+  if(!kid.scienceEnabled)return `<section class="sci-gate"><div class="sci-orbit">🔒</div><span class="pill">SCIENCE LAB</span><h1>This lab is locked for now</h1><p>Hi ${esc(kid.name)}! Ask Chetana ma’am to switch on your Science Lab access.</p><a class="btn" href="#kids">Back to Kids’ Zone</a></section>`;
+  const data=window.SCIENCE_DATA||[];
+  if(sciChapter!=null){
+    const c=data.find(x=>x.id===sciChapter);if(!c){sciChapter=null;return sciencePage()}
+    const p=sciProgress(),saved=p['sc'+c.id]||{},done=!!saved.done,q=c.questions||[],answered=q.filter((_,i)=>sciAnswers[i]!=null).length;
+    const score=q.reduce((n,x,i)=>n+(sciAnswers[i]===x.answer?1:0),0),allDone=answered===q.length;
+    return `<section class="sci-top"><button class="btn ghost" data-act="sciBack">← All chapters</button><span class="pill">CHAPTER ${c.id} OF 8</span></section>
+      <section class="sci-hero ${c.theme}"><div class="sci-emoji">${c.icon}</div><div><p class="sci-kicker">SCIENCE EXPLORER</p><h1>${esc(c.title)}</h1><p>${esc(c.tagline)}</p></div></section>
+      <section class="sci-card"><h2>🌟 The big idea</h2><p>${c.intro}</p>${scienceVisual(c)}<h3>🔎 Remember these</h3><ul class="sci-facts">${(c.facts||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>
+      <section class="sci-card"><h2>🧪 Try this mini activity</h2><h3>${esc(c.activity.title)}</h3><p>${c.activity.prompt}</p>
+        <div class="sci-options">${c.activity.choices.map((v,i)=>`<button class="sci-option ${sciActivityAnswer===i?'chosen':''}" data-act="sciActivity" data-i="${i}">${esc(v)}</button>`).join('')}</div>
+        ${sciActivityAnswer==null?'':`<p class="sci-feedback ${sciActivityAnswer===c.activity.answer?'right':'tryagain'}" role="status">${sciActivityAnswer===c.activity.answer?'⭐ '+esc(c.activity.correct):'💡 '+esc(c.activity.hint)}</p>`}
+      </section>
+      <section class="sci-card"><div class="row"><h2 style="margin-right:auto">🧠 Check what you know</h2><span class="pill">${answered}/${q.length} answered</span></div>
+      ${q.map((x,i)=>`<div class="sci-question"><b>${i+1}. ${esc(x.q)}</b><div class="sci-options">${x.options.map((v,j)=>`<button class="sci-option ${sciAnswers[i]===j?'chosen':''}" data-act="sciAnswer" data-q="${i}" data-i="${j}" ${sciAnswers[i]!=null?'disabled':''}>${esc(v)}</button>`).join('')}</div>${sciAnswers[i]!=null?`<p class="sci-feedback ${sciAnswers[i]===x.answer?'right':'tryagain'}">${sciAnswers[i]===x.answer?'Correct! 🌟':'Not quite. The answer is '+esc(x.options[x.answer])+'. '+x.explain}</p>`:''}</div>`).join('')}
+      ${allDone?`<div class="sci-result"><b>Your score: ${score} / ${q.length}</b><p>${score>=2?'Brilliant work, young scientist!':'Good try! Read the big idea once more and have another go.'}</p>${score>=2?`<button class="btn go big" data-act="sciComplete" data-id="${c.id}">${done?'Chapter completed ✓':'Complete chapter and earn 5 stars'}</button>`:`<button class="btn" data-act="sciRetry">Try the quiz again</button>`}</div>`:''}
+      </section>
+      <section class="sci-card"><h2>🏡 Safe science at home</h2><p>${c.home}</p><p class="small muted">Ask an adult to help. Do not heat liquids, taste unknown substances or mix household chemicals.</p></section>
+      <div class="row sci-nav"><button class="btn" data-act="sciBack">Chapter list</button>${c.id<8?`<button class="btn go" data-act="sciOpen" data-id="${c.id+1}">Next chapter →</button>`:''}</div>`;
+  }
+  const completed=data.filter(c=>sciProgress()['sc'+c.id]&&sciProgress()['sc'+c.id].done).length;
+  return `<section class="sci-banner"><div class="sci-orbit">🧪</div><div><span class="pill">SPECIAL ACCESS · GRADE 4</span><h1>Science Lab</h1><p>Explore, experiment and become a science star!</p><div class="sci-progress"><span style="width:${completed/data.length*100}%"></span></div><small>${completed} of ${data.length} chapters completed · ★ ${kid.stars||0} stars</small></div></section>
+  <section class="sci-welcome"><b>Hi ${esc(kid.name)}! 👋</b><p>Choose a chapter. Look at the pictures, try the activity and answer the quiz. You can come back any time.</p></section>
+  <section class="sci-grid">${data.map(c=>{const d=sciProgress()['sc'+c.id]&&sciProgress()['sc'+c.id].done;return `<button class="sci-chapter ${c.theme}" data-act="sciOpen" data-id="${c.id}"><span class="sci-ch-icon">${c.icon}</span><span class="sci-ch-num">CHAPTER ${c.id}</span><b>${esc(c.title)}</b><span>${esc(c.tagline)}</span><em>${d?'⭐ Completed':'Explore chapter →'}</em></button>`}).join('')}</section>
+  <p class="small muted center">Your chapter progress and stars are saved to your student account.</p>`;
+}
+function scienceVisual(c){
+  if(c.visual==='particles')return `<div class="sci-visual"><div class="particle-set"><div class="particle-label">SOLID</div><div class="particles tight">${'<i></i>'.repeat(16)}</div></div><div class="particle-set"><div class="particle-label">LIQUID</div><div class="particles loose">${'<i></i>'.repeat(16)}</div></div><div class="particle-set"><div class="particle-label">GAS</div><div class="particles spread">${'<i></i>'.repeat(16)}</div></div></div><p class="small muted">The tiny dots represent molecules. Notice how their spacing and movement differ.</p>`;
+  if(c.visual==='watercycle')return `<div class="sci-visual cycle"><span>☀️ Sun heats water</span><b>→</b><span>💨 Evaporation</span><b>→</b><span>☁️ Condensation</span><b>→</b><span>🌧️ Precipitation</span><b>↻</b></div>`;
+  if(c.visual==='air')return `<div class="sci-air"><div style="width:78%">Nitrogen 78%</div><div style="width:21%">Oxygen 21%</div><div style="width:1%">Other</div></div><p class="small muted">The textbook gives nitrogen 78%, oxygen 21%, carbon dioxide 0.03% and other gases and substances 0.97%.</p>`;
+  if(c.visual==='water')return `<div class="sci-visual water-steps"><span>💧 Water</span><b>→</b><span>🫙 Settle</span><b>→</b><span>🧺 Filter</span><b>→</b><span>✨ Cleaner water</span></div>`;
+  return `<div class="sci-visual emoji-row">${c.visualItems.map(x=>`<span>${x}</span>`).join('')}</div>`;
+}
+
 function render(){setTitle();if(window.funReset&&FUNV.indexOf(view)<0)funReset();if(window.funMount&&view!=='island')funMount(view);if((FUNV.indexOf(view)>=0||view==='world'||view==='kids')&&!window.funReady&&!document.getElementById('fjs')){const f=document.createElement('script');f.id='fjs';f.src='mod-fun.js';f.onload=()=>{if(FUNV.indexOf(view)>=0)render();else funSlots()};f.onerror=()=>document.getElementById('fjs').remove();document.head.appendChild(f)}if(FUNV.indexOf(view)>=0&&!window.funReady){app.innerHTML='<p class="muted center" role="status">Loading\u2026</p>';return}if(view!=='world')unmountWorld();if(view!=='toys')unmountToys();applyLang();if(view==='teacher'&&!window.teacherReady){if(!document.getElementById('tjs')){const t=document.createElement('script');t.id='tjs';t.src='mod-teacher.js';t.onload=render;t.onerror=()=>{app.innerHTML='<section class="card"><p>Could not load the teacher area. Check the internet and try again.</p></section>';document.getElementById('tjs').remove()};document.head.appendChild(t)}app.innerHTML='<p class="muted center" role="status">Loading\u2026</p>';return}
-  const NEED=MODS[view]?[view]:['teacher','kids','world','practice','boss','duel','challenge'].indexOf(view)>=0?Object.keys(MODS):[];if(!needMods(NEED)){app.innerHTML='<p class="muted center" role="status">Loading\u2026</p>';return}app.innerHTML=FUNV.indexOf(view)>=0?funView(view):view==='parent'?parentPage():view==='camps'?campsPage():view==='kids'?kids():view==='teacher'?teacher():MODS[view]?modPage():view==='programmes'?programmes():view==='about'?about():view==='learn'?learn():view==='faq'?faq():view==='book'?book():view==='world'?world():view==='check'?check():view==='pune'?pune():view==='privacy'?privacy():view==='practice'?practice():view==='guide'?parentGuide():view==='notfound'?notFound():view==='toys'?toys():home();
+  const NEED=MODS[view]?[view]:['teacher','kids','world','practice','boss','duel','challenge'].indexOf(view)>=0?Object.keys(MODS):[];if(!needMods(NEED)){app.innerHTML='<p class="muted center" role="status">Loading\u2026</p>';return}app.innerHTML=FUNV.indexOf(view)>=0?funView(view):view==='science'?sciencePage():view==='parent'?parentPage():view==='camps'?campsPage():view==='kids'?kids():view==='teacher'?teacher():MODS[view]?modPage():view==='programmes'?programmes():view==='about'?about():view==='learn'?learn():view==='faq'?faq():view==='book'?book():view==='world'?world():view==='check'?check():view==='pune'?pune():view==='privacy'?privacy():view==='practice'?practice():view==='guide'?parentGuide():view==='notfound'?notFound():view==='toys'?toys():home();
   if(LANG!=='en'&&['home','programmes','about','teacher','faq','book','check','privacy','guide'].indexOf(view)<0)app.insertAdjacentHTML('afterbegin',`<p class="langnote" lang="${LANG}">${LANG==='mr'?'हे पान सध्या इंग्रजीत आहे.':'यह पेज अभी अंग्रेज़ी में है।'}</p>`);
-  kidLang();if(view==='world')mountWorld();if(window.funMount)funMount(view);if(view==='toys')mountToys();const nv=['phonics','maths','kids','bhasha','grammar','pune','mgram','hgram','toys','practice','mine','buddy','island','boss','duel','events','read','challenge','invite'].indexOf(view)>=0?'learn':view;document.querySelectorAll('.top nav a').forEach(a=>{if(a.getAttribute('href')==='#'+nv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
-function route(){qz=null;if((location.hash||'').slice(1)!=='parent')pv=null;const hv=(location.hash||'').slice(1);if(tdata&&['kids','world','buddy','island','boss','duel','events','read','challenge','invite','pune','toys','practice','check'].indexOf(hv)>=0){tpin='';tdata=null;tsel=null;tcls=null;gTok=null}setTimeout(gcCount,0);const h=(location.hash||'').slice(1);view=['home','kids','teacher','phonics','maths','programmes','about','learn','faq','book','bhasha','grammar','world','check','pune','privacy','mgram','hgram','toys','practice','guide','mine','parent','camps','buddy','island','boss','duel','events','read','challenge','invite'].indexOf(h)>=0?h:(h?'notfound':'home');if(MODS[view]){cm=view;if(ps&&ps.mod!==cm)ps=null}msg='';buf='';pick=null;armed=null;render()}
+  kidLang();if(view==='world')mountWorld();if(window.funMount)funMount(view);if(view==='toys')mountToys();const nv=['phonics','maths','kids','bhasha','grammar','pune','mgram','hgram','toys','practice','mine','buddy','island','boss','duel','events','read','challenge','invite','science'].indexOf(view)>=0?'learn':view;document.querySelectorAll('.top nav a').forEach(a=>{if(a.getAttribute('href')==='#'+nv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function route(){qz=null;if((location.hash||'').slice(1)!=='parent')pv=null;const hv=(location.hash||'').slice(1);if(tdata&&['kids','world','buddy','island','boss','duel','events','read','challenge','invite','pune','toys','practice','check','science'].indexOf(hv)>=0){tpin='';tdata=null;tsel=null;tcls=null;gTok=null}setTimeout(gcCount,0);const h=(location.hash||'').slice(1);view=['home','kids','teacher','phonics','maths','programmes','about','learn','faq','book','bhasha','grammar','world','check','pune','privacy','mgram','hgram','toys','practice','guide','mine','parent','camps','buddy','island','boss','duel','events','read','challenge','invite','science'].indexOf(h)>=0?h:(h?'notfound':'home');if(MODS[view]){cm=view;if(ps&&ps.mod!==cm)ps=null}msg='';buf='';pick=null;armed=null;render()}
 window.addEventListener('hashchange',route);route();
 
 /* ====== page not found, and an offline notice ====== */

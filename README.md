@@ -8,6 +8,7 @@ Live at https://palatshahachetana.github.io
 | `index.html` | Page shell, security rules (Content-Security-Policy), link-preview tags |
 | `app.js` | The public site: pages, Kids' World, Pune Ride, starting check, practice, 3D toys |
 | `mod-teacher.js` | The teacher console (loaded only when Teacher login is opened) |
+| `mod-science.js` | Grade 4 Science Lab: eight visual chapters, safe activities and quizzes; loaded only when opened. |
 | `mod-*.js` | Lesson modules (maths, grammar, Marathi/Hindi...), loaded only when opened |
 | `styles.css` | Colours and layout (Chalk & Marigold theme, dark mode) |
 | `config.js` | **Settings:** Google Sheet script URL, optional Google sign-in client ID |
@@ -66,3 +67,11 @@ worked examples, questions and a concept card. Chetana edits and fixes anything 
 Learn > Chetana's lessons, and in Assign and Worksheets. She can also write lessons by hand without the AI.
 Setup (once): get a free key at https://aistudio.google.com > Get API key. In Apps Script, paste it into `setGeminiKey`, Run, then clear it and save.
 Only the topic is sent to the AI. Limit: 40 lessons a day. If Google retires the model, change `MODEL` in `setGeminiKey` and run it again.
+
+## Grade 4 Science Lab (selected students)
+- The Grade 4 Science Lab is based on the `States_of_Matter` syllabus: states of matter, changes, solutions, water, water purification, floating and sinking, the water cycle, and air/atmosphere.
+- To grant access: Teacher console > Students > open a student > tick **Enable access to the Grade 4 Science Lab for this student** > Save.
+- Access is off by default for new students. Untick the same box to revoke access.
+- Students must sign in to Kids' Zone with their PIN. The Science Lab checks the permission returned by the Apps Script student-login response.
+- After updating `apps-script/Code.gs`, paste it into the connected Apps Script project, save, then Deploy > Manage deployments > Edit > New version > Deploy. The Apps Script change is required for server-synced student accounts.
+- GitHub Pages serves static files publicly. This gate controls access through the website, but it does not make a public repository's JavaScript source confidential. Do not place private student information or confidential material in `mod-science.js`.
