@@ -281,7 +281,7 @@ const acts={
   go(){if(sess.phase!=='ask'||!/\d/.test(sess.input))return;answer(String(parseInt(sess.input,10)))},
   next(){next()},
   teach(){kid.teach=(kid.teach||0)+1;sess.taught=true;saveKid()},
-  tlock(){tpin='';tdata=null;tsel=null;gTok=null;tTedit=null;tview='today';msg='';try{google.accounts.id.disableAutoSelect()}catch(e){}render()},
+  tlock(){tpin='';tdata=null;tsel=null;gTok=null;tTedit=null;tview='today';sciTeacherPreview=false;sciChapter=null;sciAnswers={};sciActivityAnswer=null;msg='';try{google.accounts.id.disableAutoSelect()}catch(e){}render()},
   ttab(d){tview=d.t;tsel=null;trm=null;armed=null;msg='';render()},
   tsel(d){tsel=d.id;armed=null;render();window.scrollTo(0,0)},
   tback(){tsel=null;armed=null;render()},
@@ -295,12 +295,13 @@ const acts={
 };
 
 Object.assign(acts,{
-  sciOpen(d){if(!kid||!kid.scienceEnabled)return;const id=kid.id,pin=kidPin,name=kid.name;S.login(id,pin,name).then(s=>{kid=s;if(!s.scienceEnabled){sciChapter=null;render();return}sciChapter=+d.id;sciAnswers={};sciActivityAnswer=null;render();window.scrollTo(0,0)}).catch(()=>{kid=null;kidPin='';sciChapter=null;render()})},
+  sciOpen(d){if(sciTeacherPreview){if(!tdata)return;sciChapter=+d.id;sciAnswers={};sciActivityAnswer=null;render();window.scrollTo(0,0);return}if(!kid||!kid.scienceEnabled)return;const id=kid.id,pin=kidPin,name=kid.name;S.login(id,pin,name).then(s=>{kid=s;if(!s.scienceEnabled){sciChapter=null;render();return}sciChapter=+d.id;sciAnswers={};sciActivityAnswer=null;render();window.scrollTo(0,0)}).catch(()=>{kid=null;kidPin='';sciChapter=null;render()})},
   sciBack(){sciChapter=null;sciAnswers={};sciActivityAnswer=null;render()},
-  sciActivity(d){if(!kid||!kid.scienceEnabled)return;sciActivityAnswer=+d.i;render()},
-  sciAnswer(d){if(!kid||!kid.scienceEnabled||sciAnswers[d.q]!=null)return;sciAnswers[d.q]=+d.i;render()},
+  sciPreviewExit(){if(!tdata)return;sciTeacherPreview=false;sciChapter=null;sciAnswers={};sciActivityAnswer=null;tview='today';render()},
+  sciActivity(d){if(sciTeacherPreview){if(!tdata)return;sciActivityAnswer=+d.i;render();return}if(!kid||!kid.scienceEnabled)return;sciActivityAnswer=+d.i;render()},
+  sciAnswer(d){if(sciTeacherPreview){if(!tdata||sciAnswers[d.q]!=null)return;sciAnswers[d.q]=+d.i;render();return}if(!kid||!kid.scienceEnabled||sciAnswers[d.q]!=null)return;sciAnswers[d.q]=+d.i;render()},
   sciRetry(){sciAnswers={};render()},
-  sciComplete(d){const c=(window.SCIENCE_DATA||[]).find(x=>x.id===+d.id);if(!kid||!kid.scienceEnabled||!c)return;const id=kid.id,pin=kidPin,name=kid.name;S.login(id,pin,name).then(s=>{kid=s;if(!s.scienceEnabled){sciChapter=null;render();return}kid.progress=kid.progress||{};const k='sc'+c.id;if(!(kid.progress[k]||{}).done){kid.progress[k]={b:3,done:true};addStars(5);saveKid()}else render()}).catch(()=>{kid=null;kidPin='';sciChapter=null;render()})}
+  sciComplete(d){if(sciTeacherPreview||!tdata)return;const c=(window.SCIENCE_DATA||[]).find(x=>x.id===+d.id);if(!kid||!kid.scienceEnabled||!c)return;const id=kid.id,pin=kidPin,name=kid.name;S.login(id,pin,name).then(s=>{kid=s;if(!s.scienceEnabled){sciChapter=null;render();return}kid.progress=kid.progress||{};const k='sc'+c.id;if(!(kid.progress[k]||{}).done){kid.progress[k]={b:3,done:true};addStars(5);saveKid()}else render()}).catch(()=>{kid=null;kidPin='';sciChapter=null;render()})}
 });
 const forms={
   addstudent(){const pin=val('as-pin');if(!/^\d{4}$/.test(pin)){msg='The PIN must be 4 digits.';render();return}
@@ -1390,18 +1391,21 @@ Object.assign(acts,{pvout(){pv=null;render()}});
 const FUNV=['buddy','island','boss','duel','events','read','challenge','invite'];
 
 /* ====== Grade 4 Science Lab (available only to students enabled by Chetana) ====== */
-let sciChapter=null,sciAnswers={},sciActivityAnswer=null,sciAutoTried=false;
+let sciChapter=null,sciAnswers={},sciActivityAnswer=null,sciAutoTried=false,sciTeacherPreview=false;
 function sciProgress(){return kid&&kid.progress||{}}
-function sciencePage(){
-  if(!kid){
+function sciencePage(teacherPreview=false){
+  const preview=!!teacherPreview&&!!tdata;
+  if(preview){sciTeacherPreview=true;}
+  else sciTeacherPreview=false;
+  if(!preview&&!kid){
     if(!sciAutoTried){sciAutoTried=true;const sv=ls.get('ct_kid');if(sv){S.login(sv.id,sv.pin).then(s=>{kid=s;kidPin=sv.pin;render()}).catch(()=>{})}}
     return `<section class="sci-gate"><div class="sci-orbit">🔬</div><span class="pill">GRADE 4 · SCIENCE</span><h1>Welcome to the Science Lab!</h1><p>Sign in to Kids’ Zone first. Chetana ma’am gives access to selected students.</p><a class="btn go big" href="#kids">Sign in to Kids’ Zone</a></section>`;
   }
-  if(!kid.scienceEnabled)return `<section class="sci-gate"><div class="sci-orbit">🔒</div><span class="pill">SCIENCE LAB</span><h1>This lab is locked for now</h1><p>Hi ${esc(kid.name)}! Ask Chetana ma’am to switch on your Science Lab access.</p><a class="btn" href="#kids">Back to Kids’ Zone</a></section>`;
+  if(!preview){if(!kid.scienceEnabled)return `<section class="sci-gate"><div class="sci-orbit">🔒</div><span class="pill">SCIENCE LAB</span><h1>This lab is locked for now</h1><p>Hi ${esc(kid.name)}! Ask Chetana ma’am to switch on your Science Lab access.</p><a class="btn" href="#kids">Back to Kids’ Zone</a></section>`;}
   const data=window.SCIENCE_DATA||[];
   if(sciChapter!=null){
     const c=data.find(x=>x.id===sciChapter);if(!c){sciChapter=null;return sciencePage()}
-    const p=sciProgress(),saved=p['sc'+c.id]||{},done=!!saved.done,q=c.questions||[],answered=q.filter((_,i)=>sciAnswers[i]!=null).length;
+    const p=preview?{}:sciProgress(),saved=p['sc'+c.id]||{},done=!!saved.done,q=c.questions||[],answered=q.filter((_,i)=>sciAnswers[i]!=null).length;
     const score=q.reduce((n,x,i)=>n+(sciAnswers[i]===x.answer?1:0),0),allDone=answered===q.length;
     return `<section class="sci-top"><button class="btn ghost" data-act="sciBack">← All chapters</button><span class="pill">CHAPTER ${c.id} OF 8</span></section>
       <section class="sci-hero ${c.theme}"><div class="sci-emoji">${c.icon}</div><div><p class="sci-kicker">SCIENCE EXPLORER</p><h1>${esc(c.title)}</h1><p>${esc(c.tagline)}</p></div></section>
@@ -1412,16 +1416,16 @@ function sciencePage(){
       </section>
       <section class="sci-card"><div class="row"><h2 style="margin-right:auto">🧠 Check what you know</h2><span class="pill">${answered}/${q.length} answered</span></div>
       ${q.map((x,i)=>`<div class="sci-question"><b>${i+1}. ${esc(x.q)}</b><div class="sci-options">${x.options.map((v,j)=>`<button class="sci-option ${sciAnswers[i]===j?'chosen':''}" data-act="sciAnswer" data-q="${i}" data-i="${j}" ${sciAnswers[i]!=null?'disabled':''}>${esc(v)}</button>`).join('')}</div>${sciAnswers[i]!=null?`<p class="sci-feedback ${sciAnswers[i]===x.answer?'right':'tryagain'}">${sciAnswers[i]===x.answer?'Correct! 🌟':'Not quite. The answer is '+esc(x.options[x.answer])+'. '+x.explain}</p>`:''}</div>`).join('')}
-      ${allDone?`<div class="sci-result"><b>Your score: ${score} / ${q.length}</b><p>${score>=2?'Brilliant work, young scientist!':'Good try! Read the big idea once more and have another go.'}</p>${score>=2?`<button class="btn go big" data-act="sciComplete" data-id="${c.id}">${done?'Chapter completed ✓':'Complete chapter and earn 5 stars'}</button>`:`<button class="btn" data-act="sciRetry">Try the quiz again</button>`}</div>`:''}
+      ${allDone?`<div class="sci-result"><b>Your score: ${score} / ${q.length}</b><p>${score>=2?'Brilliant work, young scientist!':'Good try! Read the big idea once more and have another go.'}</p>${preview?'<p class="small muted">Teacher preview: answers are temporary; no student progress or stars are saved.</p>':score>=2?`<button class="btn go big" data-act="sciComplete" data-id="${c.id}">${done?'Chapter completed ✓':'Complete chapter and earn 5 stars'}</button>`:`<button class="btn" data-act="sciRetry">Try the quiz again</button>`}</div>`:''}
       </section>
       <section class="sci-card"><h2>🏡 Safe science at home</h2><p>${c.home}</p><p class="small muted">Ask an adult to help. Do not heat liquids, taste unknown substances or mix household chemicals.</p></section>
       <div class="row sci-nav"><button class="btn" data-act="sciBack">Chapter list</button>${c.id<8?`<button class="btn go" data-act="sciOpen" data-id="${c.id+1}">Next chapter →</button>`:''}</div>`;
   }
-  const completed=data.filter(c=>sciProgress()['sc'+c.id]&&sciProgress()['sc'+c.id].done).length;
+  const completed=preview?0:data.filter(c=>sciProgress()['sc'+c.id]&&sciProgress()['sc'+c.id].done).length;
   return `<section class="sci-banner"><div class="sci-orbit">🧪</div><div><span class="pill">SPECIAL ACCESS · GRADE 4</span><h1>Science Lab</h1><p>Explore, experiment and become a science star!</p><div class="sci-progress"><span style="width:${completed/data.length*100}%"></span></div><small>${completed} of ${data.length} chapters completed · ★ ${kid.stars||0} stars</small></div></section>
-  <section class="sci-welcome"><b>Hi ${esc(kid.name)}! 👋</b><p>Choose a chapter. Look at the pictures, try the activity and answer the quiz. You can come back any time.</p></section>
+  <section class="sci-welcome"><b>${preview?'Teacher preview mode 👩‍🏫':'Hi '+esc(kid.name)+'! 👋'}</b><p>${preview?'Explore all eight chapters, activities and quizzes. Your answers are temporary and will not affect student accounts.':'Choose a chapter. Look at the pictures, try the activity and answer the quiz. You can come back any time.'}</p></section>
   <section class="sci-grid">${data.map(c=>{const d=sciProgress()['sc'+c.id]&&sciProgress()['sc'+c.id].done;return `<button class="sci-chapter ${c.theme}" data-act="sciOpen" data-id="${c.id}"><span class="sci-ch-icon">${c.icon}</span><span class="sci-ch-num">CHAPTER ${c.id}</span><b>${esc(c.title)}</b><span>${esc(c.tagline)}</span><em>${d?'⭐ Completed':'Explore chapter →'}</em></button>`}).join('')}</section>
-  <p class="small muted center">Your chapter progress and stars are saved to your student account.</p>`;
+  <p class="small muted center">${preview?'Teacher preview only · No student progress or stars are saved.':'Your chapter progress and stars are saved to your student account.'}</p>`;
 }
 function scienceVisual(c){
   if(c.visual==='particles')return `<div class="sci-visual"><div class="particle-set"><div class="particle-label">SOLID</div><div class="particles tight">${'<i></i>'.repeat(16)}</div></div><div class="particle-set"><div class="particle-label">LIQUID</div><div class="particles loose">${'<i></i>'.repeat(16)}</div></div><div class="particle-set"><div class="particle-label">GAS</div><div class="particles spread">${'<i></i>'.repeat(16)}</div></div></div><p class="small muted">The tiny dots represent molecules. Notice how their spacing and movement differ.</p>`;

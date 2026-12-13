@@ -82,3 +82,19 @@ def test_student_without_science_permission_sees_locked_message(page):
     _seed_science_student(page, False)
     page.get_by_text("This lab is locked for now").wait_for()
     assert "Ask Chetana ma’am" in page.locator("#app").inner_text()
+
+
+def test_teacher_preview_is_in_authenticated_teacher_console_only():
+    teacher = read("mod-teacher.js")
+    app = read("app.js")
+    assert "['science','Science preview']" in teacher
+    assert "sciencePage(true)" in teacher
+    assert "const preview=!!teacherPreview&&!!tdata" in app
+    assert "if(sciTeacherPreview||!tdata)return" in app
+    assert "Teacher preview only · No student progress or stars are saved." in app
+    assert "data-act=\"sciPreviewExit\"" in teacher
+
+def test_teacher_preview_does_not_touch_student_progress():
+    app = read("app.js")
+    assert "const p=preview?{}:sciProgress()" in app
+    assert "if(sciTeacherPreview||!tdata)return;const c=" in app
