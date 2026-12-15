@@ -262,7 +262,7 @@ function handle(q) {
       v.lessonAssignments = read('lessonAssignments').map(function (r) { return r.data; }).filter(function (a) {
         if (a.target !== 's:' + me.id && a.target !== 'b:' + me.batch) return false;
         var assigned = allLessonsForKid.filter(function (l) { return l.id === a.lessonId; })[0];
-        return !!assigned && (!assigned.importedFromScience || me.scienceEnabled === true);
+        return !!assigned;
       });
       var assignedLessonIds = v.lessonAssignments.map(function (a) { return a.lessonId; });
       v.lessons = allLessonsForKid.filter(function (l) { return l.status === 'published' && assignedLessonIds.indexOf(l.id) >= 0; });
@@ -423,7 +423,6 @@ function handle(q) {
         var genericTarget = String(o.target).split(':'), genericRows = read(genericTarget[0] === 's' ? 'students' : 'batches');
         var genericTargetRow = genericRows.filter(function (r) { return r.id === genericTarget[1]; })[0];
         if (!genericTargetRow || (genericTarget[0] === 's' && genericTargetRow.data.status === 'left')) throw new Error('Child or batch not found');
-        if (genericTarget[0] === 's' && assignedLesson.data.importedFromScience && genericTargetRow.data.scienceEnabled !== true) throw new Error('Enable this child’s Science Lab permission before assigning imported Science chapters');
         o.targetType = genericTarget[0] === 's' ? 'individual' : 'batch';
         o.targetName = clip(genericTargetRow.data.name, 80); o.due = clip(o.due, 10); o.assignedOn = clip(o.assignedOn, 10);
       }

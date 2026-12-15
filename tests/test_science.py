@@ -39,7 +39,7 @@ def test_science_syllabus_has_eight_chapters_and_quizzes():
 def test_science_script_is_cached_for_offline_use():
     sw = read("sw.js")
     assert "'mod-science.js'" in sw
-    assert "ct-v12" in sw
+    assert "ct-v13" in sw
     assert "hindi-kit-data.js" in sw
 
 def test_loaded_science_module_marks_itself_loaded_for_lazy_loader():
@@ -89,12 +89,11 @@ def test_student_without_science_permission_sees_locked_message(page):
 def test_teacher_preview_is_in_authenticated_teacher_console_only():
     teacher = read("mod-teacher.js")
     app = read("app.js")
-    assert "['science','Science preview']" in teacher
+    assert "['science','Science preview']" not in teacher
     assert "sciencePage(true)" in teacher
     assert "const preview=!!teacherPreview&&!!tdata" in app
     assert "if(sciTeacherPreview)return" in app
     assert "Teacher preview only · No student progress or stars are saved." in app
-    assert "data-act=\"sciPreviewExit\"" in teacher
 
 def test_teacher_preview_does_not_touch_student_progress():
     app = read("app.js")
@@ -112,12 +111,12 @@ def test_science_assignments_are_separate_from_student_access_and_returned_on_lo
 
 def test_science_chapters_use_the_generic_assignment_workflow():
     teacher = read("mod-teacher.js")
-    assert "['learning-assignments','Chapter assignments']" in teacher
+    assert "['learning-assignments','Chapter assignments']" not in teacher
     assert 'data-act="importScienceChapters"' in teacher
     assert "importedFromScience:true" in teacher
     assert 'function learningAssignmentsView()' in teacher
     assert 'data-form="lessonassign"' in teacher
-    assert "Science access off" in teacher
+    assert "${learningAssignmentsView()}" in teacher
 
 def test_science_quiz_completion_saves_score_and_due_date_is_shown():
     app = read("app.js")

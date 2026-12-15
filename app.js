@@ -32,7 +32,7 @@ const db=()=>Object.assign(blank(),ls.get('ct_data')||{});
 function tcheck(d,pin){if(!d.tpin)d.tpin=pin;if(d.tpin!==pin)throw Error('Wrong PIN')}
 const Local={
   async names(){return Object.values(db().students).filter(s=>s.status!=='left').map(s=>({id:s.id,name:s.name}))},
-  async login(id,pin,name){const n=String(name||'').trim().toLowerCase(),s=id?db().students[id]:Object.values(db().students).find(x=>x.status!=='left'&&x.name.trim().toLowerCase()===n&&x.pin===pin);if(!s||s.pin!==pin||s.status==='left')throw Error('Wrong PIN');const d0=db();s.exams=examsFor(s.batch,Object.values(d0.roadmaps||{}));s.assign=Object.values(d0.assign||{}).filter(a=>a.target==='s:'+s.id||a.target==='b:'+s.batch);s.scienceAssignments=Object.values(d0.scienceAssignments||{}).filter(a=>a.target==='s:'+s.id||a.target==='b:'+s.batch);s.lessonAssignments=Object.values(d0.lessonAssignments||{}).filter(a=>a.target==='s:'+s.id||a.target==='b:'+s.batch).filter(a=>{const l=d0.lessons&&d0.lessons[a.lessonId];return !!l&&(!l.importedFromScience||s.scienceEnabled===true)});const ids=s.lessonAssignments.map(a=>a.lessonId);s.lessons=Object.values(d0.lessons||{}).filter(l=>l.status==='published'&&ids.includes(l.id));return s},
+  async login(id,pin,name){const n=String(name||'').trim().toLowerCase(),s=id?db().students[id]:Object.values(db().students).find(x=>x.status!=='left'&&x.name.trim().toLowerCase()===n&&x.pin===pin);if(!s||s.pin!==pin||s.status==='left')throw Error('Wrong PIN');const d0=db();s.exams=examsFor(s.batch,Object.values(d0.roadmaps||{}));s.assign=Object.values(d0.assign||{}).filter(a=>a.target==='s:'+s.id||a.target==='b:'+s.batch);s.scienceAssignments=Object.values(d0.scienceAssignments||{}).filter(a=>a.target==='s:'+s.id||a.target==='b:'+s.batch);s.lessonAssignments=Object.values(d0.lessonAssignments||{}).filter(a=>a.target==='s:'+s.id||a.target==='b:'+s.batch).filter(a=>{const l=d0.lessons&&d0.lessons[a.lessonId];return !!l});const ids=s.lessonAssignments.map(a=>a.lessonId);s.lessons=Object.values(d0.lessons||{}).filter(l=>l.status==='published'&&ids.includes(l.id));return s},
   async sSave(id,pin,patch){const d=db(),s=d.students[id];if(!s||s.pin!==pin)throw Error('Wrong PIN');KEEP.forEach(k=>{if(k in patch)s[k]=patch[k]});ls.set('ct_data',d)},
   async tAll(pin){const d=db();tcheck(d,pin);ls.set('ct_data',d);const o={me:{role:'owner',name:'Chetana'}};TK.forEach(k=>o[k]=Object.values(d[k]));o.teachers=[];return o},
   async tPut(pin,kind,o){const d=db();tcheck(d,pin);if(TK.indexOf(kind)<0)throw Error('Bad request');if(kind==='students'&&!o.pin&&d.students[o.id])o.pin=d.students[o.id].pin;const old=d[kind][o.id];if(kind==='students'&&old)KEEP.forEach(k=>{if(k in old)o[k]=old[k]});d[kind][o.id]=o;ls.set('ct_data',d);return o},
@@ -294,6 +294,13 @@ const acts={
     try{navigator.clipboard.writeText(t.value).then(done).catch(()=>{t.select()})}catch(e){t.select()}},
   edel(d){if(armed!==d.id){armed=d.id;render();return}S.tDel(tpin,'enquiries',d.id).then(()=>{tdata.enquiries=tdata.enquiries.filter(x=>x.id!==d.id);armed=null;render()}).catch(tfail)}
 };
+
+// Physical keyboard and numeric keypad support for the Kids' PIN screen.
+document.addEventListener('keydown',e=>{
+  if(view!=='kids'||!pick||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(/^\d$/.test(e.key)){e.preventDefault();acts.pd({d:e.key});}
+  else if(e.key==='Backspace'){e.preventDefault();acts.pb();}
+});
 
 Object.assign(acts,{
   sciOpen(d){if(sciTeacherPreview){if(!tdata)return;sciChapter=+d.id;sciAnswers={};sciActivityAnswer=null;sciParticleState='solid';render();window.scrollTo(0,0);return}if(!kid||!kid.scienceEnabled||!sciAssignmentFor(+d.id))return;const id=kid.id,pin=kidPin,name=kid.name;S.login(id,pin,name).then(s=>{kid=s;if(!s.scienceEnabled){sciChapter=null;render();return}if(!(s.scienceAssignments||[]).some(a=>+a.chapter===+d.id)){sciChapter=null;render();return} sciChapter=+d.id;sciAnswers={};sciActivityAnswer=null;sciParticleState='solid';render();window.scrollTo(0,0)}).catch(()=>{kid=null;kidPin='';sciChapter=null;render()})},

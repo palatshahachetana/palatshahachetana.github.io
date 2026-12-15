@@ -9,17 +9,21 @@ def test_generic_chapter_assignment_store_and_login_scope():
     assert "s.lessons=Object.values(d0.lessons||{}).filter(l=>l.status==='published'&&ids.includes(l.id))" in app
     assert "v.lessonAssignments = read('lessonAssignments')" in gs
     assert "assignedLessonIds.indexOf(l.id) >= 0" in gs
-    assert "!assigned.importedFromScience || me.scienceEnabled === true" in gs
-    assert "!l.importedFromScience||s.scienceEnabled===true" in app
+    assert "return !!assigned;" in gs
     assert "l.access!=='assigned'" in app
 
 def test_teacher_can_create_preview_and_assign_generic_chapters():
     teacher=read('mod-teacher.js')
-    assert "['learning-assignments','Chapter assignments']" in teacher
+    assert "['lessons','Chapters']" in teacher
+    assert "['learning-assignments','Chapter assignments']" not in teacher
     assert 'function learningAssignmentsView()' in teacher
     assert 'function lmPreviewView()' in teacher
     assert 'data-act="lmPreview"' in teacher
     assert 'data-form="lessonassign"' in teacher
+    assert '${learningAssignmentsView()}' in teacher
+    assert 'lessonAssignRefresh(){' in teacher
+    assert 'lessonAssignDelete(d){' in teacher
+    assert "This chapter is already assigned to that child or batch." in teacher
     assert 'data-act="importScienceChapters"' in teacher
 
 def test_student_login_button_and_assigned_lesson_route():
@@ -41,3 +45,17 @@ def test_hindi_kit_is_importable_as_a_generic_lesson():
     assert 'const VOWELS' not in data and '"SESS"' in data
     assert 'hindi-kit-data.js' in html
     assert '26-session Hindi foundation course' in teacher
+
+
+def test_kids_pin_accepts_physical_keyboard_and_numpad():
+    app=read('app.js')
+    assert "document.addEventListener('keydown'" in app
+    assert "if(/^\\d$/.test(e.key))" in app
+    assert "else if(e.key==='Backspace')" in app
+
+def test_science_chapters_use_the_generic_assignment_path():
+    app=read('app.js'); gs=read('apps-script/Code.gs'); teacher=read('mod-teacher.js')
+    assert "return !!assigned;" in gs
+    assert "return !!l" in app
+    assert "if(student&&lesson.importedFromScience" not in teacher
+    assert "Add Science chapters" in teacher
