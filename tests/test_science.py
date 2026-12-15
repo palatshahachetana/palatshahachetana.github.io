@@ -8,14 +8,14 @@ def read(name):
 def test_science_module_is_registered_and_routed():
     app = read("app.js")
     assert "science:{name:'Science'" in app
-    assert "'challenge','invite','science'].indexOf(h)" in app
+    assert "'challenge','invite','science','assignedlesson'].indexOf(h)" in app
     assert "view==='science'?sciencePage()" in app
     assert 'href="#science"' in app
 
 def test_science_access_is_checked_for_logged_in_student():
     app = read("app.js")
     assert "if(!kid.scienceEnabled)" in app
-    assert "if(!kid||!kid.scienceEnabled||!c)return" in app
+    assert "if(!kid||!kid.scienceEnabled||!sciAssignmentFor(+d.id))return" in app
 
 def test_teacher_can_enable_access_per_student():
     teacher = read("mod-teacher.js")
@@ -39,7 +39,7 @@ def test_science_syllabus_has_eight_chapters_and_quizzes():
 def test_science_script_is_cached_for_offline_use():
     sw = read("sw.js")
     assert "'mod-science.js'" in sw
-    assert "ct-v9" in sw
+    assert "ct-v11" in sw
 
 def test_loaded_science_module_marks_itself_loaded_for_lazy_loader():
     module = read('mod-science.js')
@@ -55,7 +55,8 @@ def _seed_science_student(page, enabled):
                 "status": "active", "scienceEnabled": enabled, "progress": {},
                 "stars": 0, "sessions": [], "teach": 0
             }
-        }
+        },
+        "scienceAssignments": {"sa_s_s1_c1": {"id":"sa_s_s1_c1", "target":"s:s1", "chapter":1, "due":""}}
     }
     page.add_init_script(
         "localStorage.setItem('ct_data', " + json.dumps(json.dumps(data)) + ");"
@@ -90,11 +91,34 @@ def test_teacher_preview_is_in_authenticated_teacher_console_only():
     assert "['science','Science preview']" in teacher
     assert "sciencePage(true)" in teacher
     assert "const preview=!!teacherPreview&&!!tdata" in app
-    assert "if(sciTeacherPreview||!tdata)return" in app
+    assert "if(sciTeacherPreview)return" in app
     assert "Teacher preview only · No student progress or stars are saved." in app
     assert "data-act=\"sciPreviewExit\"" in teacher
 
 def test_teacher_preview_does_not_touch_student_progress():
     app = read("app.js")
     assert "const p=preview?{}:sciProgress()" in app
-    assert "if(sciTeacherPreview||!tdata)return;const c=" in app
+    assert "if(sciTeacherPreview)return;const c=" in app
+
+
+def test_science_assignments_are_separate_from_student_access_and_returned_on_login():
+    app = read("app.js")
+    backend = read("apps-script/Code.gs")
+    assert "scienceAssignments" in app and "scienceAssignments" in backend
+    assert "s.scienceEnabled" in app
+    assert "v.scienceAssignments = read('scienceAssignments')" in backend
+    assert "a.target === 's:' + me.id || a.target === 'b:' + me.batch" in backend
+
+def test_teacher_can_assign_individual_or_batch_and_view_progress():
+    teacher = read("mod-teacher.js")
+    assert "['science-assignments','Science assignments']" in teacher
+    assert 'data-act="sciAssignSave"' in teacher
+    assert 'data-act="sciAssignRefresh"' in teacher
+    assert "targetKids(a)" in teacher
+    assert "data-act=\"sciAssignDelete\"" in teacher
+
+def test_science_quiz_completion_saves_score_and_due_date_is_shown():
+    app = read("app.js")
+    assert "bestScore:Math.max(old.bestScore||0,score)" in app
+    assert "Due ${esc(a.due)}" in app
+    assert "Save score and complete chapter" in app

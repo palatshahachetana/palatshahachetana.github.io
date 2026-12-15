@@ -382,3 +382,7 @@ details.card h4{margin:14px 0 4px;font-size:15px;color:var(--accent)}details.car
 @keyframes sci-flow{from{transform:translate(-2px,1px)}to{transform:translate(2px,-2px)}}
 @keyframes sci-drift{from{transform:translate(-5px,3px)}to{transform:translate(6px,-4px)}}
 @media(prefers-reduced-motion:reduce){.sci-sim-stage .particles i{animation:none!important}}
+
+/* Dedicated child sign-in entry point */
+.top nav .nav-kids-login{font-weight:800;white-space:nowrap;padding:.55rem .9rem;border-radius:999px}
+@media(max-width:760px){.top nav .nav-kids-login{display:inline-flex}}

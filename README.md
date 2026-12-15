@@ -72,6 +72,22 @@ Only the topic is sent to the AI. Limit: 40 lessons a day. If Google retires the
 - The Grade 4 Science Lab is based on the `States_of_Matter` syllabus: states of matter, changes, solutions, water, water purification, floating and sinking, the water cycle, and air/atmosphere.
 - To grant access: Teacher console > Students > open a student > tick **Enable access to the Grade 4 Science Lab for this student** > Save.
 - Access is off by default for new students. Untick the same box to revoke access.
-- Students must sign in to Kids' Zone with their PIN. The Science Lab checks the permission returned by the Apps Script student-login response.
-- After updating `apps-script/Code.gs`, paste it into the connected Apps Script project, save, then Deploy > Manage deployments > Edit > New version > Deploy. The Apps Script change is required for server-synced student accounts.
+- Students must sign in to Kids' Zone with their PIN. The Science Lab checks the individual `scienceEnabled` permission returned by the Apps Script student-login response.
+- Chapter release is assignment-based. Teacher console > **Science assignments** lets Chetana assign one or more of the eight chapters to an individual child or a batch, optionally with a due date. A child sees only assigned chapters and still needs their individual Science Lab permission enabled. Batch assignments apply to children currently in that batch and children added later.
+- Quiz results are saved to the child's existing progress record: latest and best score, attempts, completion date and status. Completing a chapter requires at least 2 correct answers and awards 5 stars once. Teacher > Science assignments > Assignment progress shows child-level attempts, scores, due/overdue state and completion. Use **Refresh reports** to reload results after a child finishes.
+- Teacher preview still exposes all eight chapters only inside the authenticated teacher console. Preview answers are temporary and never write student progress or stars. Removing an assignment hides that chapter but does not delete a child's saved progress.
+- After updating `apps-script/Code.gs`, paste it into the connected Apps Script project, save, then Deploy > Manage deployments > Edit > New version > Deploy. This backend change is required for server-synced student accounts. The website cache version is also bumped so GitHub Pages clients fetch the updated scripts.
 - GitHub Pages serves static files publicly. This gate controls access through the website, but it does not make a public repository's JavaScript source confidential. Do not place private student information or confidential material in `mod-science.js`.
+
+
+## Generic chapter library and assignments
+The Teacher Console now has a reusable **Content library** and **Chapter assignments** workflow.
+- Create chapters for any subject and grade using the lesson editor or AI lesson maker. Each chapter supports an introduction, content sections, worked examples and at least three practice questions.
+- Preview a chapter from the Content library before publishing or assigning it. Preview is read-only and does not touch student progress.
+- New chapters default to **Assigned children only**. A teacher must publish the chapter and assign it to a child or batch before it appears in that child's Kids Login dashboard. The teacher can explicitly choose the public learning library instead.
+- Assignments support individual children and batches, optional due dates, progress status, attempts, best score and completion date.
+- Student quiz results are saved in the existing student `progress` field. Removing an assignment does not erase progress.
+- The homepage and top navigation include a dedicated **Kids Login** entry point. Children continue to authenticate with their existing first name and four-digit PIN.
+- The existing Grade 4 Science Lab and its separate `scienceEnabled` permission and teacher-only preview remain intact. In Content library, use **Import existing Grade 4 Science chapters** to add all eight Science chapters to the generic chapter model. This import is additive; it does not remove or modify the original Science Lab.
+
+**Deployment:** Replace the GitHub Pages repository files with this package. Also replace `apps-script/Code.gs` in the connected Apps Script project, save, then Deploy > Manage deployments > Edit > New version > Deploy. The backend addition creates/uses the `lessonAssignments` sheet automatically. Keep the existing `SYNC_URL` in `config.js` unchanged.
