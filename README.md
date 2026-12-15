@@ -62,9 +62,8 @@ To turn it off: run `setGoogleSignIn` with `CLIENT_ID = ''` and clear `GOOGLE_CL
 - Opening any children's area (Kids' Zone, Kids' World, Practice...) locks the teacher console automatically.
 
 ## Chapter creation, assignment and Science Lab
-- Teacher console > **Chapters** is the single workflow for creating, previewing, publishing and assigning learning chapters. Assign a published chapter to one child or a batch from the same screen; assignment status and completion appear below.
-- The AI can draft a chapter from a topic, subject, grade, board and language. Chetana reviews and edits it before publishing. Chapters are assigned-only by default.
-- Existing Science chapters can be added with **Add Science chapters**. The Science module is loaded automatically when this action is used. Existing Hindi foundation content can be added with **Add Hindi chapter**. Both then use the same assignment form and student dashboard as all other chapters.
+- Teacher console > **Chapters** is the single workflow for creating, previewing, publishing and assigning chapters. Each published chapter has an **Assign** action; choose a child or batch and optional due date. Assignment status and completion appear below.
+- The AI can draft a chapter from a topic, subject, grade, board and language. Chetana reviews and edits it before publishing. Chapters are assigned-only by default. The Assign action is available for published chapters; drafts must be published first. The chapter list uses the created lesson records and does not automatically pull in every built-in practice module or roadmap.
 - Generic Science chapters assigned through **Chapters** do not require a separate Science Lab permission. The standalone interactive Grade 4 Science Lab remains protected by the individual `scienceEnabled` permission. To grant access to that separate lab: Teacher console > Students > open a student > tick **Enable access to the Grade 4 Science Lab for this student** > Save. Access is off by default for new students.
 - Children sign in through **Kids Login** with their first name and four-digit PIN. They can enter the PIN using the on-screen keypad, the regular keyboard or the numeric keypad.
 - Student quiz results are saved in the existing student `progress` field. Removing an assignment hides the chapter but does not erase saved progress.

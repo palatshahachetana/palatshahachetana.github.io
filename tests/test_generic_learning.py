@@ -24,7 +24,10 @@ def test_teacher_can_create_preview_and_assign_generic_chapters():
     assert 'lessonAssignRefresh(){' in teacher
     assert 'lessonAssignDelete(d){' in teacher
     assert "This chapter is already assigned to that child or batch." in teacher
-    assert 'data-act="importScienceChapters"' in teacher
+    assert 'data-act="lmAssign"' in teacher
+    assert 'Chapters you created' in teacher
+    assert 'Choose a created chapter' in teacher
+    assert 'function lmAssign' not in teacher
 
 def test_student_login_button_and_assigned_lesson_route():
     html=read('index.html'); app=read('app.js')
@@ -39,7 +42,8 @@ def test_assigned_only_lessons_not_publicly_listed():
 
 def test_hindi_kit_is_importable_as_a_generic_lesson():
     teacher=read('mod-teacher.js'); data=read('hindi-kit-data.js'); html=read('index.html')
-    assert 'data-act="importHindiKit"' in teacher
+    assert 'importHindiKit(){' in teacher
+    assert 'data-act="importHindiKit"' not in teacher
     assert "id:'hindi-varnamala-grade4'" in teacher
     assert 'window.HINDI_KIT_DATA' in teacher
     assert 'const VOWELS' not in data and '"SESS"' in data
@@ -58,4 +62,5 @@ def test_science_chapters_use_the_generic_assignment_path():
     assert "return !!assigned;" in gs
     assert "return !!l" in app
     assert "if(student&&lesson.importedFromScience" not in teacher
-    assert "Add Science chapters" in teacher
+    assert 'importScienceChapters(){' in teacher
+    assert 'data-act="importScienceChapters"' not in teacher

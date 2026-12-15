@@ -39,7 +39,7 @@ def test_science_syllabus_has_eight_chapters_and_quizzes():
 def test_science_script_is_cached_for_offline_use():
     sw = read("sw.js")
     assert "'mod-science.js'" in sw
-    assert "ct-v13" in sw
+    assert "ct-v14" in sw
     assert "hindi-kit-data.js" in sw
 
 def test_loaded_science_module_marks_itself_loaded_for_lazy_loader():
@@ -112,7 +112,8 @@ def test_science_assignments_are_separate_from_student_access_and_returned_on_lo
 def test_science_chapters_use_the_generic_assignment_workflow():
     teacher = read("mod-teacher.js")
     assert "['learning-assignments','Chapter assignments']" not in teacher
-    assert 'data-act="importScienceChapters"' in teacher
+    assert 'importScienceChapters(){' in teacher
+    assert 'data-act="importScienceChapters"' not in teacher
     assert "importedFromScience:true" in teacher
     assert 'function learningAssignmentsView()' in teacher
     assert 'data-form="lessonassign"' in teacher
