@@ -39,7 +39,8 @@ def test_science_syllabus_has_eight_chapters_and_quizzes():
 def test_science_script_is_cached_for_offline_use():
     sw = read("sw.js")
     assert "'mod-science.js'" in sw
-    assert "ct-v11" in sw
+    assert "ct-v12" in sw
+    assert "hindi-kit-data.js" in sw
 
 def test_loaded_science_module_marks_itself_loaded_for_lazy_loader():
     module = read('mod-science.js')
@@ -109,13 +110,14 @@ def test_science_assignments_are_separate_from_student_access_and_returned_on_lo
     assert "v.scienceAssignments = read('scienceAssignments')" in backend
     assert "a.target === 's:' + me.id || a.target === 'b:' + me.batch" in backend
 
-def test_teacher_can_assign_individual_or_batch_and_view_progress():
+def test_science_chapters_use_the_generic_assignment_workflow():
     teacher = read("mod-teacher.js")
-    assert "['science-assignments','Science assignments']" in teacher
-    assert 'data-act="sciAssignSave"' in teacher
-    assert 'data-act="sciAssignRefresh"' in teacher
-    assert "targetKids(a)" in teacher
-    assert "data-act=\"sciAssignDelete\"" in teacher
+    assert "['learning-assignments','Chapter assignments']" in teacher
+    assert 'data-act="importScienceChapters"' in teacher
+    assert "importedFromScience:true" in teacher
+    assert 'function learningAssignmentsView()' in teacher
+    assert 'data-form="lessonassign"' in teacher
+    assert "Science access off" in teacher
 
 def test_science_quiz_completion_saves_score_and_due_date_is_shown():
     app = read("app.js")

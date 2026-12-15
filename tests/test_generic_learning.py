@@ -31,3 +31,13 @@ def test_student_login_button_and_assigned_lesson_route():
 def test_assigned_only_lessons_not_publicly_listed():
     gs=read('apps-script/Code.gs')
     assert "l.status === 'published' && l.access !== 'assigned'" in gs
+
+
+def test_hindi_kit_is_importable_as_a_generic_lesson():
+    teacher=read('mod-teacher.js'); data=read('hindi-kit-data.js'); html=read('index.html')
+    assert 'data-act="importHindiKit"' in teacher
+    assert "id:'hindi-varnamala-grade4'" in teacher
+    assert 'window.HINDI_KIT_DATA' in teacher
+    assert 'const VOWELS' not in data and '"SESS"' in data
+    assert 'hindi-kit-data.js' in html
+    assert '26-session Hindi foundation course' in teacher
