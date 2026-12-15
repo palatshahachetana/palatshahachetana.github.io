@@ -71,3 +71,9 @@ To turn it off: run `setGoogleSignIn` with `CLIENT_ID = ''` and clear `GOOGLE_CL
 - GitHub Pages serves static files publicly. Do not place private student information or confidential material in the repository.
 
 **Deployment:** Replace the GitHub Pages repository files with this package. Also replace `apps-script/Code.gs` in the connected Apps Script project, save, then Deploy > Manage deployments > Edit > New version > Deploy. The backend addition creates/uses the `lessonAssignments` sheet automatically. Keep the existing `SYNC_URL` in `config.js` unchanged.
+
+## Assigning existing subject chapters
+
+Teacher Console → Chapters now includes an **Assign an existing subject chapter** section. It reads the built-in chapter banks directly from the loaded subject modules (Phonics, Maths, English grammar, Marathi/Hindi language and grammar, and other registered modules) and the Grade 4 Science Lab chapter data. It does not copy or recreate those chapters.
+
+Assignments for standard subject modules use the existing `assign` records and the student’s existing module progress keys. Science Lab assignments use the existing `scienceAssignments` records and continue to respect each child’s `scienceEnabled` setting. Students open standard subject chapters in their original subject module; Science chapters open in Science Lab.

@@ -64,3 +64,15 @@ def test_science_chapters_use_the_generic_assignment_path():
     assert "if(student&&lesson.importedFromScience" not in teacher
     assert 'importScienceChapters(){' in teacher
     assert 'data-act="importScienceChapters"' not in teacher
+
+
+def test_existing_subject_chapters_can_be_assigned_from_chapters_tab():
+    teacher=read('mod-teacher.js'); app=read('app.js'); gs=read('apps-script/Code.gs')
+    assert 'function existingChapterAssignmentsView()' in teacher
+    assert 'Assign an existing subject chapter' in teacher
+    assert 'MODS[k].ch' in teacher and "window.SCIENCE_DATA" in teacher
+    assert 'data-form="existingchapterassign"' in teacher
+    assert "tPutK('assign',{id:newId('as'),target,mod,ch:chapter,set:'',due})" in teacher
+    assert "S.tPut(tpin,'scienceAssignments',o)" in teacher
+    assert "v.assign = read('assign')" in gs or "assign = read('assign')" in gs
+    assert "scienceAssignments" in app and "function kidAssigned()" in app
