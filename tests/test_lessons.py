@@ -23,7 +23,7 @@ def test_lesson_maker_end_to_end(page):
         q = json.loads(route.request.post_data); calls.append(q["action"])
         if q["action"] == "tAll": body = {"ok": True, "data": data}
         elif q["action"] == "tGen":
-            assert set(q["o"]) == {"topic", "grade", "board", "lang", "nq"}, "only the topic settings may be sent"
+            assert set(q["o"]) == {"topic", "subject", "grade", "board", "lang", "nq"}, "only the topic settings may be sent"
             body = {"ok": True, "data": AI}
         elif q["action"] == "tPut":
             store["lessons"][:] = [l for l in store["lessons"] if l["id"] != q["o"]["id"]] + [q["o"]]; body = {"ok": True, "data": q["o"]}
@@ -33,7 +33,7 @@ def test_lesson_maker_end_to_end(page):
     page.route("**/config.js", lambda r: r.fulfill(body="window.CT_CONFIG={SYNC_URL:'https://script.google.com/macros/s/TEST/exec'};", content_type="application/javascript"))
     page.route("https://script.google.com/**", api)
     page.go("teacher"); pin(page, "123456"); page.click("[data-act=po]"); page.wait_for_selector(".tc-tabs")
-    page.click("[data-act=ttab][data-t=lessons]")
+    page.click("[data-act=ttab][data-t=lessons]"); page.click("[data-act=chsub][data-s=create]")
     page.fill("#lm-topic", "Simple interest with real-life examples"); page.click("form[data-form=lmgen] button")
     page.wait_for_selector("[data-lmform]")
     chk = page.locator("#lmchk").inner_text()
@@ -44,12 +44,12 @@ def test_lesson_maker_end_to_end(page):
     page.fill("[data-lm='questions.9.options']", "a percent\na fraction\na decimal\nrupees")
     page.locator("[data-act=lmdel][data-p=questions]").nth(10).click()
     assert "Every question has exactly one right answer" in page.locator("#lmchk").inner_text()
+    page.select_option("[data-lm=access]", "public")  # lessons are assigned-only by default; this one goes in the public library
     page.click("[data-act=lmsave][data-s=published]")
-    page.wait_for_selector("text=Live for children", timeout=5000)
-    assert "Live for children" in page.locator("#app").inner_text()
-    # card builder gets the lesson's card
-    page.click("[data-act=lmcard]"); page.wait_for_timeout(300)
-    assert page.locator("[data-cb=title]").input_value() == "Simple interest"
+    page.wait_for_selector("#chlist .chrow", timeout=5000)
+    row = page.locator("#chlist .chrow").first.inner_text()
+    assert "Simple interest" in row and "Published" in row
+    assert page.locator('#chlist [data-act=chasg]').count() >= 1  # published chapters can be assigned from the same list
     # children see and play it
     page.go("mine", 800)
     assert "Simple interest" in page.locator("#app").inner_text()

@@ -53,7 +53,7 @@ To turn it off: run `setGoogleSignIn` with `CLIENT_ID = ''` and clear `GOOGLE_CL
 - **Roadmaps:** one per batch and subject. Paste the chapters, let it plan the weeks, add school test dates. Tick chapters in the class log; Today warns when a test is close and chapters are left.
 - **Documents:** upload PDFs, photos, Word, Excel or PowerPoint (up to 5 MB) on a student's page. They go to Drive folder "Tutoring documents", one folder per child.
   The first upload asks Google for Drive permission again: approve it in Apps Script after redeploying.
-- **Chapters:** create, preview, publish and assign learning chapters to an individual child or batch from one screen. Assignment status and completion are shown below the chapter list.
+- **Chapters:** one tab with three sections. **Library** lists every chapter in one place (the ones you created, the built-in subject chapters and the Grade 4 Science Lab chapters); tick any number and tap Assign. **Assignments** shows who has what and lets you edit it. **Create new** drafts a chapter with the AI or lets you write one.
 - **Worksheets:** pick a subject, chapters and 10–30 questions; print or save as PDF. The answer key prints on its own page.
 - **Cards:** concept card builder for WhatsApp/Instagram posts (square, story or wide), five starter templates, saved on this device.
 - **Homework check:** the class log shows the previous class's homework; tap each child: done, late, missing. Missing homework shows on Today and in weekly updates.
@@ -61,19 +61,14 @@ To turn it off: run `setGoogleSignIn` with `CLIENT_ID = ''` and clear `GOOGLE_CL
 - **Parent guide:** public page at #guide (English, Marathi, Hindi), printable.
 - Opening any children's area (Kids' Zone, Kids' World, Practice...) locks the teacher console automatically.
 
-## Chapter creation, assignment and Science Lab
-- Teacher console > **Chapters** is the single workflow for creating, previewing, publishing and assigning chapters. Each published chapter has an **Assign** action; choose a child or batch and optional due date. Assignment status and completion appear below.
-- The AI can draft a chapter from a topic, subject, grade, board and language. Chetana reviews and edits it before publishing. Chapters are assigned-only by default. The Assign action is available for published chapters; drafts must be published first. The chapter list uses the created lesson records and does not automatically pull in every built-in practice module or roadmap.
-- Generic Science chapters assigned through **Chapters** do not require a separate Science Lab permission. The standalone interactive Grade 4 Science Lab remains protected by the individual `scienceEnabled` permission. To grant access to that separate lab: Teacher console > Students > open a student > tick **Enable access to the Grade 4 Science Lab for this student** > Save. Access is off by default for new students.
-- Children sign in through **Kids Login** with their first name and four-digit PIN. They can enter the PIN using the on-screen keypad, the regular keyboard or the numeric keypad.
-- Student quiz results are saved in the existing student `progress` field. Removing an assignment hides the chapter but does not erase saved progress.
-- After updating `apps-script/Code.gs`, paste it into the connected Apps Script project, save, then Deploy > Manage deployments > Edit > New version > Deploy. The backend update removes the extra Science permission check for generic assigned chapters; the standalone Science Lab permission remains unchanged.
+## Chapters: library, assigning, editing
+- Teacher console > **Chapters > Library**: search or filter by subject, class and source (created by you / built-in). Tick chapters and tap **Assign selected**, or tap **Assign** on one row.
+- An assignment goes to a **class** (every child in a grade, including children who join later), a **batch**, or **individual children**, in any mix. Add an optional due date and a note the child sees. For a chapter you created you can also limit how many practice questions each child gets.
+- Chapters > **Assignments** lists every assignment grouped by chapter with completion counts and each child's status. **Edit** changes the due date, note, question limit, built-in practice set, or who it is assigned to. **Remove** keeps saved progress.
+- Drafts must be published before they can be assigned. Class-level assignments are for the owner; a second teacher assigns to their own batches and children only.
+- Built-in chapters keep using their original practice and progress tracking. Science Lab chapters still respect each child's `scienceEnabled` switch (Students > open a child); children with it off are skipped when assigning.
+- Children sign in through **Kids Login** (first name + four-digit PIN). Created chapters open from "My assigned learning"; the score is saved in the student's `progress` field.
+- Class assignments use the child's **grade** field exactly (for example `4`), so keep it filled in on each student.
+
+**Deployment:** replace the GitHub Pages files with this package, then paste `apps-script/Code.gs` into the connected Apps Script project, save, and Deploy > Manage deployments > Edit > New version > Deploy. The backend update adds class targets (`g:<grade>`), the `note` and `maxQ` fields, and validation for practice assignments. Keep the existing `SYNC_URL` in `config.js`.
 - GitHub Pages serves static files publicly. Do not place private student information or confidential material in the repository.
-
-**Deployment:** Replace the GitHub Pages repository files with this package. Also replace `apps-script/Code.gs` in the connected Apps Script project, save, then Deploy > Manage deployments > Edit > New version > Deploy. The backend addition creates/uses the `lessonAssignments` sheet automatically. Keep the existing `SYNC_URL` in `config.js` unchanged.
-
-## Assigning existing subject chapters
-
-Teacher Console → Chapters now includes an **Assign an existing subject chapter** section. It reads the built-in chapter banks directly from the loaded subject modules (Phonics, Maths, English grammar, Marathi/Hindi language and grammar, and other registered modules) and the Grade 4 Science Lab chapter data. It does not copy or recreate those chapters.
-
-Assignments for standard subject modules use the existing `assign` records and the student’s existing module progress keys. Science Lab assignments use the existing `scienceAssignments` records and continue to respect each child’s `scienceEnabled` setting. Students open standard subject chapters in their original subject module; Science chapters open in Science Lab.

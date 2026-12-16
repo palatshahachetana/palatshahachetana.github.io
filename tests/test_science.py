@@ -115,9 +115,9 @@ def test_science_chapters_use_the_generic_assignment_workflow():
     assert 'importScienceChapters(){' in teacher
     assert 'data-act="importScienceChapters"' not in teacher
     assert "importedFromScience:true" in teacher
-    assert 'function learningAssignmentsView()' in teacher
-    assert 'data-form="lessonassign"' in teacher
-    assert "${learningAssignmentsView()}" in teacher
+    assert 'function chCatalog()' in teacher and 'function chAsgAll()' in teacher
+    assert "kind:'scienceAssignments'" in teacher and "src:'science'" in teacher
+    assert 'data-form="chassign"' in teacher
 
 def test_science_quiz_completion_saves_score_and_due_date_is_shown():
     app = read("app.js")

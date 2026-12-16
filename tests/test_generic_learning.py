@@ -16,18 +16,19 @@ def test_teacher_can_create_preview_and_assign_generic_chapters():
     teacher=read('mod-teacher.js')
     assert "['lessons','Chapters']" in teacher
     assert "['learning-assignments','Chapter assignments']" not in teacher
-    assert 'function learningAssignmentsView()' in teacher
+    # one library: created chapters, built-in chapters and Science Lab chapters in one catalogue
+    assert 'function chCatalog()' in teacher and 'function chLibrary()' in teacher and 'function chAssignments()' in teacher
     assert 'function lmPreviewView()' in teacher
     assert 'data-act="lmPreview"' in teacher
-    assert 'data-form="lessonassign"' in teacher
-    assert '${learningAssignmentsView()}' in teacher
-    assert 'lessonAssignRefresh(){' in teacher
-    assert 'lessonAssignDelete(d){' in teacher
-    assert "This chapter is already assigned to that child or batch." in teacher
-    assert 'data-act="lmAssign"' in teacher
-    assert 'Chapters you created' in teacher
-    assert 'Choose a created chapter' in teacher
+    assert 'data-form="chassign"' in teacher and 'data-form="chedit"' in teacher
+    assert 'lessonAssignRefresh' not in teacher
+    assert 'Choose at least one class, batch or child.' in teacher
+    assert "That chapter is already assigned to " in teacher
+    assert 'Create a chapter' in teacher
     assert 'function lmAssign' not in teacher
+    # the old separate screens are gone
+    for old in ('learningAssignmentsView','scienceAssignmentsView','existingChapterAssignmentsView','assignSection'):
+        assert old not in teacher
 
 def test_student_login_button_and_assigned_lesson_route():
     html=read('index.html'); app=read('app.js')
@@ -68,11 +69,9 @@ def test_science_chapters_use_the_generic_assignment_path():
 
 def test_existing_subject_chapters_can_be_assigned_from_chapters_tab():
     teacher=read('mod-teacher.js'); app=read('app.js'); gs=read('apps-script/Code.gs')
-    assert 'function existingChapterAssignmentsView()' in teacher
-    assert 'Assign an existing subject chapter' in teacher
-    assert 'MODS[k].ch' in teacher and "window.SCIENCE_DATA" in teacher
-    assert 'data-form="existingchapterassign"' in teacher
-    assert "tPutK('assign',{id:newId('as'),target,mod,ch:chapter,set:'',due})" in teacher
-    assert "S.tPut(tpin,'scienceAssignments',o)" in teacher
+    assert "Object.keys(MODS).forEach" in teacher and "k==='mine'" in teacher
+    assert "['assign',Object.assign({},old||{},base,{id:old?old.id:newId('as')" in teacher
+    assert "['scienceAssignments',Object.assign({}" in teacher
     assert "v.assign = read('assign')" in gs or "assign = read('assign')" in gs
+    assert "a.target === 'g:' + String(me.grade || '')" in gs and "a.target==='g:'+String(s.grade||'')" in app
     assert "scienceAssignments" in app and "function kidAssigned()" in app

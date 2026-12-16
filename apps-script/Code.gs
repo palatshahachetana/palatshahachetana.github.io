@@ -171,6 +171,18 @@ function safe(s) { const o = JSON.parse(JSON.stringify(s)); delete o.pinHash; de
 function kidView(s) { const o = { id: s.id, name: s.name, grade: s.grade, level: s.level, note: s.note, mistakes: s.mistakes, scienceEnabled: s.scienceEnabled === true }; KEEP.forEach(function (k) { o[k] = s[k]; }); return o; }
 function clip(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n); }
 
+/* An assignment target is s:<child id>, b:<batch id> or g:<class/grade>. Returns {kind, id, name} or throws. */
+function assignTarget_(t) {
+  var kind = t.charAt(0), id = t.slice(2);
+  if (kind === 'g') {
+    if (!/^[A-Za-z0-9_-]{1,10}$/.test(id)) throw new Error('Invalid class');
+    return { kind: 'g', id: id, name: clip('Class ' + id, 80) };
+  }
+  var row = read(kind === 's' ? 'students' : 'batches').filter(function (r) { return r.id === id; })[0];
+  if (!row || (kind === 's' && row.data.status === 'left')) throw new Error('Child or batch not found');
+  return { kind: kind, id: id, name: clip(row.data.name, 80) };
+}
+
 /* ---------------- requests ---------------- */
 /* Verifies a Google ID token (only when Google sign-in is turned on). Returns the verified email. */
 function googleEmail(token) {
@@ -256,11 +268,11 @@ function handle(q) {
     case 'login': {
       const me = kidCheck(read('students')).data, v = kidView(me);
       v.exams = examsFor_(me.batch, read('roadmaps').map(function (r) { return r.data; }));
-      v.assign = read('assign').map(function (r) { return r.data; }).filter(function (a) { return a.target === 's:' + me.id || a.target === 'b:' + me.batch; });
-      v.scienceAssignments = read('scienceAssignments').map(function (r) { return r.data; }).filter(function (a) { return a.target === 's:' + me.id || a.target === 'b:' + me.batch; });
+      v.assign = read('assign').map(function (r) { return r.data; }).filter(function (a) { return a.target === 's:' + me.id || a.target === 'b:' + me.batch || a.target === 'g:' + String(me.grade || ''); });
+      v.scienceAssignments = read('scienceAssignments').map(function (r) { return r.data; }).filter(function (a) { return a.target === 's:' + me.id || a.target === 'b:' + me.batch || a.target === 'g:' + String(me.grade || ''); });
       var allLessonsForKid = read('lessons').map(function (r) { return r.data; });
       v.lessonAssignments = read('lessonAssignments').map(function (r) { return r.data; }).filter(function (a) {
-        if (a.target !== 's:' + me.id && a.target !== 'b:' + me.batch) return false;
+        if (a.target !== 's:' + me.id && a.target !== 'b:' + me.batch && a.target !== 'g:' + String(me.grade || '')) return false;
         var assigned = allLessonsForKid.filter(function (l) { return l.id === a.lessonId; })[0];
         return !!assigned;
       });
@@ -407,24 +419,26 @@ function handle(q) {
       if (KINDS.indexOf(q.kind) < 0 || !q.o || !q.o.id) throw new Error('Bad request');
       let o = q.o;
       if (q.kind === 'scienceAssignments') {
-        if (!/^sa_[a-z]_[A-Za-z0-9_-]+_c[1-8]$/.test(String(o.id)) || !/^[sb]:[A-Za-z0-9_-]+$/.test(String(o.target)) || Number(o.chapter) < 1 || Number(o.chapter) > 8 || !Number.isInteger(Number(o.chapter))) throw new Error('Invalid Science assignment');
+        if (!/^sa_[a-z]_[A-Za-z0-9_-]+_c[1-8]$/.test(String(o.id)) || !/^[sbg]:[A-Za-z0-9_-]+$/.test(String(o.target)) || Number(o.chapter) < 1 || Number(o.chapter) > 8 || !Number.isInteger(Number(o.chapter))) throw new Error('Invalid Science assignment');
         if (o.due && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.due))) throw new Error('Invalid due date');
-        var targetParts = String(o.target).split(':'), targetRows = read(targetParts[0] === 's' ? 'students' : 'batches');
-        var targetRow = targetRows.filter(function (r) { return r.id === targetParts[1]; })[0];
-        if (!targetRow || (targetParts[0] === 's' && targetRow.data.status === 'left')) throw new Error('Child or batch not found');
-        if (String(o.id) !== 'sa_' + targetParts[0] + '_' + targetParts[1] + '_c' + Number(o.chapter)) throw new Error('Assignment ID does not match target and chapter');
-        o.targetName = clip(targetParts[0] === 's' ? targetRow.data.name : targetRow.data.name, 80); o.due = clip(o.due, 10); o.assignedOn = clip(o.assignedOn, 10);
+        var tInfo = assignTarget_(String(o.target));
+        if (String(o.id) !== 'sa_' + tInfo.kind + '_' + tInfo.id + '_c' + Number(o.chapter)) throw new Error('Assignment ID does not match target and chapter');
+        o.targetName = tInfo.name; o.due = clip(o.due, 10); o.assignedOn = clip(o.assignedOn, 10); o.note = clip(o.note, 200);
       }
       if (q.kind === 'lessonAssignments') {
-        if (!/^[sb]:[A-Za-z0-9_-]+$/.test(String(o.target)) || !/^[A-Za-z0-9_-]{1,80}$/.test(String(o.lessonId || ''))) throw new Error('Invalid chapter assignment');
+        if (!/^[sbg]:[A-Za-z0-9_-]+$/.test(String(o.target)) || !/^[A-Za-z0-9_-]{1,80}$/.test(String(o.lessonId || ''))) throw new Error('Invalid chapter assignment');
         if (o.due && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.due))) throw new Error('Invalid due date');
         var lessonRows = read('lessons'), assignedLesson = lessonRows.filter(function (r) { return r.id === String(o.lessonId); })[0];
         if (!assignedLesson || assignedLesson.data.status !== 'published') throw new Error('Publish the chapter before assigning it');
-        var genericTarget = String(o.target).split(':'), genericRows = read(genericTarget[0] === 's' ? 'students' : 'batches');
-        var genericTargetRow = genericRows.filter(function (r) { return r.id === genericTarget[1]; })[0];
-        if (!genericTargetRow || (genericTarget[0] === 's' && genericTargetRow.data.status === 'left')) throw new Error('Child or batch not found');
-        o.targetType = genericTarget[0] === 's' ? 'individual' : 'batch';
-        o.targetName = clip(genericTargetRow.data.name, 80); o.due = clip(o.due, 10); o.assignedOn = clip(o.assignedOn, 10);
+        var gInfo = assignTarget_(String(o.target));
+        o.targetType = gInfo.kind === 's' ? 'individual' : gInfo.kind === 'b' ? 'batch' : 'class';
+        o.targetName = gInfo.name; o.due = clip(o.due, 10); o.assignedOn = clip(o.assignedOn, 10); o.note = clip(o.note, 200);
+        o.maxQ = Math.max(0, Math.min(200, Math.floor(Number(o.maxQ) || 0)));
+      }
+      if (q.kind === 'assign') {
+        if (!/^[sbg]:[A-Za-z0-9_-]+$/.test(String(o.target)) || !/^[A-Za-z0-9_-]{1,40}$/.test(String(o.mod || '')) || !Number.isInteger(Number(o.ch))) throw new Error('Invalid practice assignment');
+        if (o.due && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.due))) throw new Error('Invalid due date');
+        assignTarget_(String(o.target)); o.note = clip(o.note, 200);
       }
       const rows = read(q.kind);
       if (who.role !== 'owner') {
@@ -435,7 +449,7 @@ function handle(q) {
         } else if (q.kind === 'marks') {
           if (!kidMine(o.sid) || (old && !kidMine(old.data.sid))) throw new Error('Only Chetana can do this');
         } else if (q.kind === 'assign' || q.kind === 'scienceAssignments' || q.kind === 'lessonAssignments') {
-          const okT = function (t) { return String(t).slice(0, 2) === 'b:' ? mine(String(t).slice(2)) : kidMine(String(t).slice(2)); };
+          const okT = function (t) { if (String(t).slice(0, 2) === 'g:') return false; return String(t).slice(0, 2) === 'b:' ? mine(String(t).slice(2)) : kidMine(String(t).slice(2)); };
           if (!okT(o.target) || (old && !okT(old.data.target))) throw new Error('Only Chetana can do this');
         } else if (q.kind === 'lessons') {
           if (old && old.data.by !== who.name) throw new Error('Only Chetana can do this');
@@ -477,7 +491,7 @@ function handle(q) {
         const c = ['classes', 'roadmaps', 'notes', 'marks', 'assign', 'scienceAssignments', 'lessonAssignments', 'lessons'].indexOf(q.kind) >= 0 && read(q.kind).filter(function (r) { return r.id === String(q.id); })[0];
         const kidOk = function (sid) { const s = read('students').filter(function (r) { return r.id === String(sid); })[0]; return !!s && mine(s.data.batch); };
         const allowed = !c ? false : (q.kind === 'notes' || q.kind === 'lessons') ? c.data.by === who.name : q.kind === 'marks' ? kidOk(c.data.sid)
-          : (q.kind === 'assign' || q.kind === 'scienceAssignments' || q.kind === 'lessonAssignments') ? (String(c.data.target).slice(0, 2) === 'b:' ? mine(String(c.data.target).slice(2)) : kidOk(String(c.data.target).slice(2))) : mine(c.data.batch);
+          : (q.kind === 'assign' || q.kind === 'scienceAssignments' || q.kind === 'lessonAssignments') ? (String(c.data.target).slice(0, 2) === 'g:' ? false : String(c.data.target).slice(0, 2) === 'b:' ? mine(String(c.data.target).slice(2)) : kidOk(String(c.data.target).slice(2))) : mine(c.data.batch);
         if (!allowed) throw new Error('Only Chetana can do this');
       }
       if (q.kind === 'docs') {

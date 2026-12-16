@@ -56,10 +56,19 @@ def test_teacher_console_accessibility(browser, base_url):
         for d in "123456":
             pg.click(f'[data-act=pd][data-d="{d}"]')
         pg.click("[data-act=po]")
-        for tab in ["today", "students", "notes", "roadmaps", "lessons", "assign", "worksheets", "cards", "batches", "fees", "enquiries", "help"]:
+        for tab in ["today", "students", "notes", "roadmaps", "lessons", "worksheets", "cards", "batches", "fees", "enquiries", "help"]:
             pg.click(f"[data-act=ttab][data-t={tab}]"); pg.wait_for_timeout(250)
-            pg.add_script_tag(content=axe)
-            problems += [scheme + " " + tab + ": " + v for v in pg.evaluate(
-                "axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa']}}).then(r=>r.violations.map(v=>v.id+' x'+v.nodes.length+': '+v.nodes[0].target.join(' ')))")]
+            # Chapters has three sections and an assign panel: check each one
+            steps = [(tab, None)] if tab != "lessons" else [("lessons/" + x, x) for x in ["library", "assignments", "create"]] + [("lessons/assign-panel", "panel")]
+            for label, sub in steps:
+                if sub == "panel":
+                    pg.click("[data-act=chsub][data-s=library]"); pg.locator("#chlist [data-act=chasg]").first.click(); pg.wait_for_timeout(150)
+                elif sub:
+                    pg.click(f"[data-act=chsub][data-s={sub}]"); pg.wait_for_timeout(150)
+                pg.add_script_tag(content=axe)
+                problems += [scheme + " " + label + ": " + v for v in pg.evaluate(
+                    "axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa']}}).then(r=>r.violations.map(v=>v.id+' x'+v.nodes.length+': '+v.nodes[0].target.join(' ')))")]
+            if tab == "lessons":
+                pg.click("[data-act=chsub][data-s=library]")
         ctx.close()
     assert problems == []

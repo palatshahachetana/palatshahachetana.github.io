@@ -24,9 +24,10 @@ function tDelK(kind,id){return S.tDel(tpin,kind,id).then(()=>{tdata[kind]=T(kind
 function teacher(){
   if(!tdata&&SYNC_URL&&CFG.GOOGLE_CLIENT_ID&&!gTok)return googleGate();
   if(!tdata){const first=!SYNC_URL&&!db().tpin;return pad(first?'Choose a teacher PIN':'Teacher PIN',first?'6 digits or more. Remember it: it protects this page.':'',true)}
+  if(['assign','learning-assignments','science-assignments'].indexOf(tview)>=0){tview='lessons';CH.sub='assignments'}
   const own=isOwner(),tabs=own?[['today','Today'],['students','Students'],['notes','Notes'],['roadmaps','Roadmaps'],['lessons','Chapters'],['worksheets','Worksheets'],['cards','Cards'],['batches','Batches'],['fees','Fees'],['enquiries','Leads'],['camps','Camps'],['help','Setup']]:[['today','Today'],['students','Students'],['notes','Notes'],['roadmaps','Roadmaps'],['lessons','Chapters'],['worksheets','Worksheets'],['cards','Cards'],['help','Help']];
   if(!own&&['batches','fees','enquiries','reports','camps'].indexOf(tview)>=0)tview='today';
-  const body=tview==='learning-assignments'?learningAssignmentsView():tview==='science-assignments'?scienceAssignmentsView():tview==='science'?sciencePage(true):tview==='camps'?campsAdmin():tview==='lessons'?lessonsView():tview==='assign'?assignSection():tview==='worksheets'?worksheetsView():tview==='cards'?cardsView():tview==='notes'?notesView():tview==='roadmaps'?roadmapsView():tview==='reports'?reportsView():tview==='fees'&&treceipt?receiptView():tview==='today'?todayView():tview==='students'?(tsel?(own?studentDetail():teacherStudentDetail()):studentList()):tview==='batches'?batchesView():tview==='fees'?feesView():tview==='enquiries'?enquiries():help();
+  const body=tview==='science'?sciencePage(true):tview==='camps'?campsAdmin():tview==='lessons'?lessonsView():tview==='worksheets'?worksheetsView():tview==='cards'?cardsView():tview==='notes'?notesView():tview==='roadmaps'?roadmapsView():tview==='reports'?reportsView():tview==='fees'&&treceipt?receiptView():tview==='today'?todayView():tview==='students'?(tsel?(own?studentDetail():teacherStudentDetail()):studentList()):tview==='batches'?batchesView():tview==='fees'?feesView():tview==='enquiries'?enquiries():help();
   return `<section class="stack"><div class="row"><h1 style="margin-right:auto">${own?'Teacher console':'Hello, '+esc(tdata.me.name)}</h1><button class="btn ghost" data-act="tlock">Lock</button></div>
   <div class="tabs tc-tabs">${tabs.map(([k,l])=>`<button class="btn" data-act="ttab" data-t="${k}" aria-pressed="${tview===k||(tview==='reports'&&k==='students')}">${l}</button>`).join('')}</div>
   ${msg?`<p class="pill bad" role="alert">${esc(msg)}</p>`:''}${tipBox()}</section>${body}`}
@@ -37,7 +38,7 @@ const TIPS={today:'Your classes for the chosen day. After each class tap the bat
  students:'Every child’s page has parent details, attendance, notes, marks, documents and online practice. Use “Weekly updates and monthly reports” to send WhatsApp messages in one tap each.',
  notes:'Quick dated notes: parent calls, concerns, wins, test results. Wins and test results go into the weekly update automatically.',
  roadmaps:'One roadmap per batch and subject. Paste the chapter list, tap “Plan the weeks for me”, and add school test dates. Today warns you when a test is close.',
- lessons:'Create or review a chapter, publish it, then assign it to a child or batch below. Children see assigned chapters in Kids Login.',
+ lessons:'Library: your own chapters and the built-in subject chapters in one list. Tick any chapters, tap Assign, and choose a class, batch or children. Assignments: change a due date, note or target, or remove one. Create new: have the AI draft a chapter, or write your own.',
  worksheets:'Pick chapters and the number of questions, then print or save as PDF. The answer key prints on its own page. Every worksheet is different.',
  cards:'Make image posts for WhatsApp or Instagram. Start from a template, change the text, then Download or Share. Saved cards stay on this phone.',
  batches:'A batch is a group that meets at the same time. Add the days, time and, for online batches, the Google Meet link.',
@@ -193,30 +194,11 @@ function help(){if(!isOwner())return `<section class="card stack"><h3>How to use
   <p>1. After each class, open <b>Today</b>, tap the batch, untick absent children, type what you taught and the homework.<br>2. When a parent pays, tap <b>Paid UPI</b> or <b>Cash</b> in <b>Fees</b>. Use <b>Remind</b> for anyone pending after the 10th.<br>3. Every new parent enquiry goes in <b>Leads</b>. Starting-check messages on WhatsApp go there too.<br>4. Once a month, open each student and tap <b>Send on WhatsApp</b> for the parent report.</p>
   <h3>Privacy</h3><p>Children: first names only. Parent numbers and fees are visible only after the teacher PIN. Lock this page when you hand the phone to a child. If a parent asks, delete their child’s record.</p></section>`}
 
-/* ---------- Grade 4 Science chapter assignments and reporting ---------- */
-const SCI_CHAPTERS=[['States of Matter','🧊'],['Changes in Matter','🔥'],['Solutions','🧪'],['Water','💧'],['Cleaning Water','🚰'],['Floating and Sinking','🚢'],['The Water Cycle','🌧️'],['Air and Atmosphere','🌤️']];
-function scienceAssignmentsView(){
-  const kids=active(),batches=T('batches'),rows=T('scienceAssignments').slice().sort((a,b)=>(a.due||'').localeCompare(b.due||''));
-  const targetKids=a=>a.target.startsWith('s:')?kids.filter(s=>s.id===a.target.slice(2)):kids.filter(s=>s.batch===a.target.slice(2));
-  const progress=(s,ch)=>(s.progress||{})['sc'+ch]||{};
-  const status=(s,a)=>{const p=progress(s,a.chapter);if(p.done)return 'Completed';if(p.attempts)return 'Attempted';if(a.due&&a.due<today())return 'Overdue';return 'Not started'};
-  return `<section class="stack"><section class="card stack"><div><span class="pill">GRADE 4 · SCIENCE LAB</span><h2>Assign chapters</h2><p class="muted">Assign one or more chapters to an individual child or an entire batch. Only children with Science Lab access can open assigned chapters.</p></div>
-    <label>Assign to<select id="sa-target"><option value="">Choose a child or batch</option><optgroup label="Individual children">${kids.map(s=>`<option value="s:${esc(s.id)}">${esc(s.name)}${s.scienceEnabled?'':' · Science access off'}</option>`).join('')}</optgroup><optgroup label="Batches">${batches.map(b=>`<option value="b:${esc(b.id)}">${esc(b.name)} · batch</option>`).join('')}</optgroup></select></label>
-    <fieldset class="card stack"><legend><b>Choose chapters</b></legend><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px">${SCI_CHAPTERS.map((c,i)=>`<label class="ckband"><input type="checkbox" name="sci-chapter" value="${i+1}"> ${c[1]} Chapter ${i+1}: ${c[0]}</label>`).join('')}</div></fieldset>
-    <label>Due date (optional)<input id="sa-due" type="date" min="${today()}"></label>
-    <div class="row"><button class="btn navy" data-act="sciAssignSave">Assign selected chapters</button></div><p class="small muted">Batch assignments apply to current children in that batch and to children who join it later. Existing student Science access switches are never changed.</p>
-  </section>
-  <section class="card stack"><div class="row"><h2 style="margin-right:auto">Assignment progress</h2><button class="btn ghost" data-act="sciAssignRefresh">Refresh reports</button></div>${!rows.length?'<p class="muted">No Science chapters have been assigned yet.</p>':rows.map(a=>{const ch=SCI_CHAPTERS[a.chapter-1]||['Chapter '+a.chapter,'🔬'],recipients=targetKids(a),completed=recipients.filter(s=>progress(s,a.chapter).done).length;return `<div class="stack" style="border-bottom:1px solid var(--line);padding:12px 0"><div class="row"><div class="grow"><b>${ch[1]} Chapter ${a.chapter}: ${esc(ch[0])}</b><div class="small muted">${a.target.startsWith('s:')?'Individual child':'Batch'} · ${esc(a.targetName||'')} · ${a.due?'Due '+prettyShort(a.due):'No due date'}</div></div><button class="btn ghost" data-act="sciAssignDelete" data-id="${esc(a.id)}">Remove</button></div><div class="small"><b>${completed}/${recipients.length}</b> children completed</div>${recipients.length?recipients.map(s=>{const p=progress(s,a.chapter),st=status(s,a);return `<div class="row small"><span class="grow">${esc(s.name)}</span><span>${!s.scienceEnabled?'Science access off · ':p.attempts?'Best '+(p.bestScore??p.score??'—')+'/'+(p.total??'—')+' · ':''}${st}</span></div>`}).join(''):'<p class="small muted">No active children currently match this target.</p>'}</div>`}).join('')}</section></section>`;
-}
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='ec-mod'){lm.existingMod=e.target.value;render()}});
 /* ---------- auto-lock after 10 minutes idle ---------- */
 let tIdle=0;['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{tIdle=Date.now()},true));
 setInterval(()=>{if(tdata&&tIdle&&Date.now()-tIdle>6e5){tpin='';tdata=null;tsel=null;tcls=null;msg='Locked after 10 minutes without use.';render()}},3e4);
 /* ---------- actions ---------- */
 Object.assign(acts,{
-  sciAssignSave(){const target=val('sa-target'),due=val('sa-due'),chapters=[...document.querySelectorAll('input[name=sci-chapter]:checked')].map(x=>+x.value);if(!target){msg='Choose a child or batch first.';render();return}if(!chapters.length){msg='Select at least one chapter.';render();return}if(due&&due<today()){msg='Choose today or a future due date.';render();return}const [kind,id]=target.split(':'),student=kind==='s'?T('students').find(x=>x.id===id):null,batch=kind==='b'?T('batches').find(x=>x.id===id):null;if(kind==='s'&&!student||kind==='b'&&!batch){msg='That child or batch could not be found.';render();return}if(student&&!student.scienceEnabled){msg='Enable Science Lab access for this child in their student profile before assigning chapters.';render();return}const targetName=student?student.name:batch.name,items=chapters.map(ch=>({id:'sa_'+kind+'_'+id+'_c'+ch,target,chapter:ch,due,targetName,assignedOn:today()}));Promise.all(items.map(o=>S.tPut(tpin,'scienceAssignments',o))).then(()=>{tdata.scienceAssignments=tdata.scienceAssignments||[];items.forEach(o=>{const i=tdata.scienceAssignments.findIndex(x=>x.id===o.id);if(i<0)tdata.scienceAssignments.push(o);else tdata.scienceAssignments[i]=o});tview='science-assignments';msg='Science chapters assigned.';render()}).catch(tfail)},
-  sciAssignRefresh(){S.tAll(tpin).then(d=>{tdata=d;msg='Science reports refreshed.';render()}).catch(tfail)},
-  sciAssignDelete(d){if(!confirm('Remove this Science chapter assignment? Student progress already saved will remain on the student account.'))return;tDelK('scienceAssignments',d.id)},
   tday(d){const x=new Date(tdate+'T00:00');x.setDate(x.getDate()+ +d.d);tdate=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');tcls=null;render()},
   topencls(d){tcls=d.b;armed=null;render();window.scrollTo(0,0)},
   textra(){tcls=document.getElementById('tc-extra').value;render();window.scrollTo(0,0)},
@@ -581,20 +563,6 @@ function marksLine(s,from){const ms=marksFor(s.id).filter(m=>!from||m.date>=from
 
 
 
-function assignSection(){const bs=T('batches'),ss=active();const mods=Object.keys(MODS);const m=asgDraft.mod,M=MODS[m];
-  const list=T('assign').slice().sort((a,b)=>(b.due||'').localeCompare(a.due||''));
-  return `<section class="card stack"><h2>Assign practice</h2><p class="muted small">It shows on the child’s Kids’ Zone page. You see who has finished it.</p>
-  <form class="stack" data-form="addasg"><div class="row"><label>For<select id="as-to">${bs.map(b=>`<option value="b:${b.id}">Batch: ${esc(b.name)}</option>`).join('')}${ss.map(s=>`<option value="s:${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
-   <label>Subject<select data-change="asgmod">${mods.map(k=>`<option value="${k}" ${k===m?'selected':''}>${esc(MODS[k].name)}</option>`).join('')}</select></label></div>
-   <div class="row"><label class="grow">Chapter<select id="as-ch" data-change="asgch">${(M.ch||[]).map(c=>`<option value="${c.n}" ${c.n==asgDraft.ch?'selected':''}>${c.n}. ${esc(c.title)}</option>`).join('')}</select></label>
-   ${(()=>{const c=(M.ch||[]).find(c=>c.n==asgDraft.ch)||(M.ch||[])[0];return c&&c.sets?`<label>Set<select id="as-set"><option value="">Whole chapter</option>${c.sets.map((s2,i)=>`<option value="${i}">${esc(s2.name)}</option>`).join('')}</select></label>`:'<input type="hidden" id="as-set" value="">'})()}
-   <label>Due<input id="as-due" type="date" value="${addDays(today(),3)}"></label></div>
-   <div class="row"><button class="btn go">Assign</button></div></form>
-  ${list.map(a=>{const kids=a.target[0]==='b'?active().filter(s=>s.batch===a.target.slice(2)):active().filter(s=>'s:'+s.id===a.target),done=kids.filter(s=>asgDone(a,s.progress));
-    return `<div class="item"><div class="grow"><b>${esc(asgLabel(a))}</b><div class="small muted">Due ${a.due?prettyShort(a.due):'–'} · ${done.length} of ${kids.length} done${kids.length&&done.length<kids.length?' · waiting: '+kids.filter(s=>done.indexOf(s)<0).map(s=>esc(s.name)).join(', '):''}</div></div>
-    <button class="btn ghost" data-act="asgdel" data-id="${a.id}">${armed==='a'+a.id?'Tap again':'Remove'}</button></div>`}).join('')}</section>`}
-let asgDraft={mod:'maths',ch:1};
-
 /* worksheet builder */
 let ws={mod:'maths',chs:[],n:10,title:'',name:true,seed:0,qs:null};
 function wsBuild(){const M=MODS[ws.mod];if(!M.ch)return[];const chs=M.ch.filter(c=>ws.chs.indexOf(String(c.n))>=0);if(!chs.length)return[];const out=[];let g=0;
@@ -615,59 +583,164 @@ function worksheetsView(){const M=MODS[ws.mod];
    <section class="ws-page ws-key"><div class="ws-head"><div><b>Answer key</b><span>${esc(ws.title||M.name+' worksheet')}</span></div></div><ol class="ws-list ws-keyl">${ws.qs.map((q,i)=>wsQ(q,i,true)).join('')}</ol></section></div>`:''}`}
 Object.assign(acts,{
   hwcycle(d){const c=T('classes').find(x=>x.id===d.c);if(!c)return;c.hw=c.hw||{};const order=['','done','late','missing'],v=c.hw[d.s]||'';c.hw[d.s]=order[(order.indexOf(v)+1)%4];if(!c.hw[d.s])delete c.hw[d.s];tPutK('classes',c)},
-  asgdel(d){if(armed!=='a'+d.id){armed='a'+d.id;render();return}tDelK('assign',d.id)},
   asggo(d){ptab='kids';ps={mod:d.m,ch:+d.n,phase:'learn'};cm=d.m;location.hash=d.m},
   wsmake(){loadMod(ws.mod).then(()=>{if(!ws.chs.length){toast('Tick at least one chapter.',true);return}ws.qs=wsBuild();render()})}
 });
 Object.assign(forms,{
   addmark(){const sc=parseFloat(val('mk-score')),out=parseFloat(val('mk-out'));if(!(out>0)||!(sc>=0)||sc>out){toast('Check the marks: score must be between 0 and the total.',true);return}
     tPutK('marks',{id:newId('mk'),sid:tsel,subject:val('mk-sub'),test:val('mk-test'),score:sc,outOf:out,date:val('mk-date')||today()})},
-  addasg(){const ch=val('as-ch'),set=val('as-set');tPutK('assign',{id:newId('as'),target:val('as-to'),mod:asgDraft.mod,ch:+ch,set:set===''?'':+set,due:val('as-due')}).then(()=>toast('Assigned.'))}
 });
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;if(!c)return;
-  if(c==='asgmod'){asgDraft={mod:t.value,ch:1};loadMod(t.value).then(render)}if(c==='asgch'){asgDraft.ch=+t.value;render()}
   if(c==='wsmod'){ws.mod=t.value;ws.chs=[];ws.qs=null;loadMod(t.value).then(render)}if(c==='wsn'){ws.n=+t.value}if(c==='wstitle'){ws.title=t.value}
   if(c==='wsch'){const v=t.value;if(t.checked){if(ws.chs.indexOf(v)<0)ws.chs.push(v)}else ws.chs=ws.chs.filter(x=>x!==v)}});
 
 
 /* ====== Lesson maker: any topic -> concept page + questions (AI drafts, Chetana approves) ====== */
 
-function learningAssignmentsView(){const lessons=T('lessons').filter(l=>l.status==='published'),assignments=T('lessonAssignments').slice().sort((a,b)=>(b.assignedOn||'').localeCompare(a.assignedOn||'')),students=active(),batches=T('batches');
- const recipients=a=>a.target&&a.target.startsWith('s:')?students.filter(s=>s.id===a.target.slice(2)):students.filter(s=>s.batch===a.target.slice(2));
- return `<section class="card stack"><h2>Assign a created chapter</h2><p class="muted small">Choose a chapter you created, then assign it to a child or batch. Only published chapters can be assigned. Children will see assigned chapters after Kids Login.</p><form class="stack" data-form="lessonassign"><label>Chapter<select id="la-lesson" required><option value="">Choose a created chapter</option>${lessons.map(l=>`<option value="${esc(l.id)}" ${lm.assignLessonId===l.id?'selected':''}>${esc(l.subject||'Subject')} · Grade ${esc(l.grade||'')} · ${esc(l.title)}</option>`).join('')}</select></label><label>Assign to<select id="la-target" required><option value="">Choose a child or batch</option><optgroup label="Individual children">${students.map(s=>`<option value="s:${esc(s.id)}">${esc(s.name)} · Grade ${esc(s.grade||'')}</option>`).join('')}</optgroup><optgroup label="Batches">${batches.map(b=>`<option value="b:${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup></select></label><label>Due date (optional)<input id="la-due" type="date" min="${today()}"></label><button class="btn go">Assign chapter</button></form></section>
- <section class="card stack"><div class="row"><h2 style="margin-right:auto">Assignment report</h2><button class="btn" data-act="lessonAssignRefresh">Refresh</button></div>${assignments.map(a=>{const l=lessons.find(x=>x.id===a.lessonId)||T('lessons').find(x=>x.id===a.lessonId),rs=recipients(a);return `<div class="card stack"><div class="row"><div class="grow"><b>${esc(l?l.title:'Removed chapter')}</b><div class="small muted">${a.targetType==='batch'?'Batch':'Individual'} · ${esc(a.targetName||'')} · ${a.due?'Due '+prettyShort(a.due):'No due date'}</div></div><button class="btn ghost" data-act="lessonAssignDelete" data-id="${esc(a.id)}">Remove</button></div>${rs.map(s=>{const p=(s.progress||{})['lesson_'+a.lessonId]||{},late=a.due&&a.due<today()&&!p.done;return `<div class="row small"><span class="grow">${esc(s.name)}</span><span>${p.done?'Completed':p.attempts?'In progress':late?'Overdue':'Not started'}${p.attempts?' · Best '+(p.bestScore||p.score||0)+'/'+(p.total||0):''}</span></div>`}).join('')||'<p class="small muted">No active children match this assignment.</p>'}</div>`}).join('')||'<p class="muted">No chapter assignments yet.</p>'}</section>`}
-
-let lm={view:'list',d:null,busy:false,assignLessonId:'',existingMod:'science',form:{topic:'',subject:'',grade:'5',board:'CBSE',lang:'en',nq:20}};
+let lm={view:'list',d:null,busy:false,form:{topic:'',subject:'',grade:'5',board:'CBSE',lang:'en',nq:20}};
 const lmAll=()=>T('lessons').slice().sort((a,b)=>(b.no||0)-(a.no||0));
 
 function lmFromAI(j,f){const qs=(j.questions||[]).map(q=>({type:q.type==='num'?'num':'mcq',question:String(q.question||''),options:q.type==='num'?[]:(q.options||[]).map(String).slice(0,4),answer:String(q.answer==null?'':q.answer),hint:String(q.hint||'')}));
   const c=j.card||{};return{id:'',title:String(j.title||f.topic).slice(0,60),subject:String(j.subject||f.subject||''),grade:f.grade,board:f.board,lang:f.lang,topic:f.topic,status:'draft',access:'assigned',
     learn:{intro:String(j.intro||''),sections:(j.sections||[]).map(s=>({h:String(s.heading||''),b:String(s.body||'')}))},examples:(j.examples||[]).map(e=>({q:String(e.question||''),a:String(e.solution||'')})),questions:qs,
     card:{kicker:String(c.kicker||'Concept of the week'),hook:String(c.hook||''),title:String(c.title||j.title||''),intro:String(c.intro||''),items:(c.items||[]).map(x=>[x.big,x.label,x.text].map(v=>String(v||'').replace(/\|/g,'/')).join(' | ')).join('\n'),tryit:String(c.tryit||'')}}}
-function existingChapterAssignmentsView(){
-  const students=active(),batches=T('batches'),mods=Object.keys(MODS).filter(k=>k!=='mine'&&k!=='science'&&MODS[k]&&Array.isArray(MODS[k].ch)&&MODS[k].ch.length);
-  const mod=lm.existingMod||'science',chapters=mod==='science'?(window.SCIENCE_DATA||[]):((MODS[mod]&&MODS[mod].ch)||[]);
-  const assignments=T('assign'),scienceAssignments=T('scienceAssignments');
-  return `<section class="card stack"><h2>Assign an existing subject chapter</h2><p class="small muted">These are chapters already built into the learning site. Select a subject and chapter, then assign it directly. Original lesson content, activities, questions and progress tracking stay in place.</p>
-  <form class="stack" data-form="existingchapterassign"><div class="row"><label>Subject<select id="ec-mod"><option value="science" ${mod==='science'?'selected':''}>Science Lab</option>${mods.map(k=>`<option value="${esc(k)}" ${mod===k?'selected':''}>${esc(MODS[k].name)}</option>`).join('')}</select></label>
-  <label class="grow">Chapter<select id="ec-ch"><option value="">Choose a chapter</option>${chapters.map(c=>`<option value="${c.id||c.n}">${esc(c.title)}</option>`).join('')}</select></label></div>
-  <label>Assign to<select id="ec-target" required><option value="">Choose a child or batch</option><optgroup label="Individual children">${students.map(s=>`<option value="s:${esc(s.id)}">${esc(s.name)} · Grade ${esc(s.grade||'')}${mod==='science'&&!s.scienceEnabled?' · Science access off':''}</option>`).join('')}</optgroup><optgroup label="Batches">${batches.map(b=>`<option value="b:${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup></select></label>
-  <label>Due date (optional)<input id="ec-due" type="date" min="${today()}"></label><button class="btn go">Assign existing chapter</button></form>
-  <p class="small muted">Science assignments continue to respect each child’s existing Science Lab access setting. Other subjects use their original chapter practice and completion tracking.</p>
-  <h3>Existing chapter assignments</h3>${assignments.map(a=>`<div class="item"><div class="grow"><b>${esc(asgLabel(a))}</b><div class="small muted">${esc(a.target)} · ${a.due?'Due '+prettyShort(a.due):'No due date'}</div></div><button class="btn ghost" data-act="asgdel" data-id="${esc(a.id)}">Remove</button></div>`).join('')}${scienceAssignments.map(a=>{const c=(window.SCIENCE_DATA||[]).find(x=>x.id===a.chapter);return `<div class="item"><div class="grow"><b>Science Lab · ${esc(c?c.title:'Chapter '+a.chapter)}</b><div class="small muted">${esc(a.targetName||a.target)} · ${a.due?'Due '+prettyShort(a.due):'No due date'}</div></div><button class="btn ghost" data-act="sciAssignDelete" data-id="${esc(a.id)}">Remove</button></div>`}).join('')||(!assignments.length?'<p class="small muted">No existing subject chapters assigned yet.</p>':'')}</section>`;
-}
-function lessonsView(){if(lm.view==='edit'&&lm.d)return lmEditor();if(lm.view==='preview'&&lm.d)return lmPreviewView();const ls_=lmAll(),f=lm.form;
-  return `<section class="card stack"><div class="row"><h2 style="margin-right:auto">Chapters you created</h2></div><p class="small muted">Create a chapter below. Your saved chapters appear here; publish a chapter, then use its Assign button to send it to a child or batch.</p><p class="muted small">Type any topic. The AI drafts a concept page and practice questions; <b>you check and edit everything before children see it</b>. Only the topic is sent to the AI, never any child’s details.</p>
+/* ====== Chapters: one library, one way to assign, assignments you can edit ====== */
+let CH={sub:'library',q:'',src:'all',subj:'',grade:'',sel:[],asg:null,edit:null};
+const tgKind=t=>String(t).charAt(0),tgId=t=>String(t).slice(2);
+function tgKids(t){const k=tgKind(t),id=tgId(t);return k==='s'?active().filter(s=>s.id===id):k==='b'?active().filter(s=>s.batch===id):active().filter(s=>String(s.grade)===id)}
+function tgName(t){const k=tgKind(t),id=tgId(t);if(k==='g')return 'Grade '+id;if(k==='s'){const s=T('students').find(x=>x.id===id);return s?s.name:'Removed child'}const b=T('batches').find(x=>x.id===id);return b?b.name:'Removed batch'}
+const tgTag=t=>({s:'Child',b:'Batch',g:'Class'})[tgKind(t)]||'';
+const canEditLesson=l=>isOwner()||(l.by||'')===((tdata&&tdata.me)||{}).name;
+
+/* every chapter a child can be given, from all three places, in one list */
+function chCatalog(){const out=[];
+  T('lessons').forEach(l=>out.push({key:'L:'+l.id,src:'mine',title:l.title||'Untitled',subject:l.subject||'General',grade:String(l.grade||''),draft:l.status!=='published',qs:(l.questions||[]).length,l}));
+  Object.keys(MODS).forEach(k=>{const M=MODS[k];if(k==='mine'||!Array.isArray(M.ch))return;
+    M.ch.forEach(c=>out.push(k==='science'?{key:'S:'+c.id,src:'science',title:c.title,subject:'Science',grade:'4',qs:(c.questions||[]).length+(c.activity?1:0),n:c.id}
+      :{key:'M:'+k+':'+c.n,src:'built',mod:k,n:c.n,title:c.title,subject:M.name,grade:((c.level||'').match(/\d+/)||[''])[0],sets:c.sets?c.sets.map(x=>x.name):[]}))});
+  return out}
+/* every assignment, whichever store it lives in */
+function chAsgAll(){const o=[];
+  T('lessonAssignments').forEach(a=>o.push({kind:'lessonAssignments',a,key:'L:'+a.lessonId}));
+  T('scienceAssignments').forEach(a=>o.push({kind:'scienceAssignments',a,key:'S:'+a.chapter}));
+  T('assign').forEach(a=>o.push({kind:'assign',a,key:'M:'+a.mod+':'+a.ch}));return o}
+const chFind=(c,t)=>chAsgAll().find(x=>x.key===c.key&&x.a.target===t&&(x.kind!=='assign'||x.a.set===''||x.a.set==null));
+function chStatus(x,s){const a=x.a,p=s.progress||{};let done=false,tried=false,score='';
+  if(x.kind==='lessonAssignments'){const r=p['lesson_'+a.lessonId]||{};done=!!r.done;tried=!!r.attempts;if(r.attempts)score=(r.bestScore||r.score||0)+'/'+(r.total||0)}
+  else if(x.kind==='scienceAssignments'){const r=p['sc'+a.chapter]||{};done=!!r.done;tried=!!r.attempts;if(r.attempts)score=(r.bestScore!=null?r.bestScore:r.score||0)+'/'+(r.total||0)}
+  else done=asgDone(a,p);
+  return{text:done?'Completed':tried?'In progress':a.due&&a.due<today()?'Overdue':'Not started',done,score}}
+
+function chRecord(c,target,f,old){const k=tgKind(target),id=tgId(target),base={target,targetName:tgName(target),due:f.due||'',note:f.note||'',assignedOn:(old&&old.assignedOn)||today()};
+  if(c.src==='mine')return['lessonAssignments',Object.assign({},old||{},base,{id:old?old.id:newId('la'),lessonId:c.l.id,targetType:k==='s'?'individual':k==='b'?'batch':'class',maxQ:f.maxQ||0})];
+  if(c.src==='science')return['scienceAssignments',Object.assign({},old||{},base,{id:'sa_'+k+'_'+id+'_c'+c.n,chapter:c.n})];
+  return['assign',Object.assign({},old||{},base,{id:old?old.id:newId('as'),mod:c.mod,ch:c.n,set:f.set==null?'':f.set})]}
+function chPut(kind,o){return S.tPut(tpin,kind,o).then(()=>{tdata[kind]=tdata[kind]||[];const i=tdata[kind].findIndex(x=>x.id===o.id);if(i<0)tdata[kind].push(o);else tdata[kind][i]=o})}
+function chDrop(kind,id){return S.tDel(tpin,kind,id).then(()=>{tdata[kind]=T(kind).filter(x=>x.id!==id)})}
+
+function lessonsView(){if(lm.view==='edit'&&lm.d)return lmEditor();if(lm.view==='preview'&&lm.d)return lmPreviewView();
+  const n=chAsgAll().length;
+  const nav=`<div class="tabs chnav" role="group" aria-label="Chapters sections">${[['library','Library'],['assignments','Assignments'+(n?' ('+n+')':'')],['create','Create new']].map(([k,l])=>`<button class="btn" data-act="chsub" data-s="${k}" aria-pressed="${CH.sub===k}">${l}</button>`).join('')}</div>`;
+  return `<section class="stack">${nav}</section>${CH.sub==='assignments'?chAssignments():CH.sub==='create'?chCreate():chLibrary()}`}
+
+function chVisible(){const q=CH.q.toLowerCase();return chCatalog().filter(c=>(CH.src==='all'||(CH.src==='mine'?c.src==='mine':c.src!=='mine'))&&(!CH.subj||c.subject===CH.subj)&&(!CH.grade||c.grade===CH.grade)&&(!q||(c.title+' '+c.subject).toLowerCase().indexOf(q)>=0))}
+const chBar=()=>`<span class="grow" aria-live="polite"><b>${CH.sel.length}</b> selected</span><button class="btn" data-act="chall">Select all shown</button><button class="btn" data-act="chnone" ${CH.sel.length?'':'disabled'}>Clear</button><button class="btn go" data-act="chasg" ${CH.sel.length?'':'disabled'}>Assign selected…</button>`;
+function chRows(){const by={};chAsgAll().forEach(x=>(by[x.key]=by[x.key]||[]).push(x));const list=chVisible();
+  return list.map(c=>{const as=by[c.key]||[],locked=c.src==='mine'&&c.draft,tags=as.slice(0,5).map(x=>`<span class="pill">${tgTag(x.a.target)}: ${esc(tgName(x.a.target))}</span>`).join('')+(as.length>5?`<span class="pill">+${as.length-5} more</span>`:'');
+    return `<div class="item chrow"><input type="checkbox" data-ch="sel" value="${esc(c.key)}" ${CH.sel.indexOf(c.key)>=0?'checked':''} ${locked?'disabled':''} aria-label="Select ${esc(c.title)}">
+    <div class="grow"><b>${esc(c.title)}</b> <span class="pill">${esc(c.subject)}</span>${c.grade?` <span class="pill">Grade ${esc(c.grade)}</span>`:''} <span class="pill ${locked?'':'ok'}">${c.src==='mine'?(locked?'Draft':'Published'):'Built-in'}</span>
+     <div class="small muted">${c.src==='mine'?c.qs+' questions':c.src==='science'?'Interactive Science Lab chapter · '+c.qs+' questions':(c.sets&&c.sets.length?c.sets.length+' practice sets':'Practice chapter')}${locked?' · publish it to assign':''}${c.src==='mine'&&c.l.by?' · '+esc(c.l.by):''}</div>
+     ${tags?`<div class="chtags">${tags}</div>`:'<div class="small muted">Not assigned yet</div>'}</div>
+    ${c.src==='mine'?`<button class="btn" data-act="lmPreview" data-id="${esc(c.l.id)}">Preview</button>${canEditLesson(c.l)?`<button class="btn" data-act="lmedit" data-id="${esc(c.l.id)}">Edit</button>`:''}`:''}
+    ${locked?'':`<button class="btn go" data-act="chasg" data-k="${esc(c.key)}">Assign</button>`}</div>`}).join('')||'<p class="muted">No chapters match these filters.</p>'}
+function chLibrary(){if(CH.asg)return chAssignPanel();
+  const all=chCatalog(),subjects=[...new Set(all.map(c=>c.subject))].sort(),grades=[...new Set(all.map(c=>c.grade).filter(Boolean))].sort((a,b)=>a-b);
+  return `<section class="card stack"><p class="small muted">Every chapter in one place: the ones you created and the built-in subject chapters. Tick as many as you like, then assign them together to a class, a batch or individual children.</p>
+  <div class="row chfilters"><label class="grow">Search<input type="search" data-ch="q" value="${esc(CH.q)}" placeholder="Chapter or subject"></label>
+   <label>Show<select data-ch="src">${[['all','Everything'],['mine','Created by me'],['built','Built-in']].map(([v,l])=>`<option value="${v}" ${CH.src===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label>Subject<select data-ch="subj"><option value="">All</option>${subjects.map(x=>`<option ${CH.subj===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+   <label>Class<select data-ch="grade"><option value="">All</option>${grades.map(g=>`<option value="${esc(g)}" ${CH.grade===g?'selected':''}>Grade ${esc(g)}</option>`).join('')}</select></label></div>
+  <div class="row chbar" id="chbar">${chBar()}</div><div id="chlist">${chRows()}</div></section>`}
+
+function chTargetOptions(sel,withBlank){const kids=active(),grades=[...new Set(kids.map(s=>String(s.grade||'')).filter(Boolean))].sort((a,b)=>a-b);
+  return `${withBlank?'<option value="">Choose…</option>':''}${isOwner()&&grades.length?`<optgroup label="Class (all children in the grade)">${grades.map(g=>`<option value="g:${esc(g)}" ${sel==='g:'+g?'selected':''}>Grade ${esc(g)}</option>`).join('')}</optgroup>`:''}
+  <optgroup label="Batches">${T('batches').map(b=>`<option value="b:${esc(b.id)}" ${sel==='b:'+b.id?'selected':''}>${esc(b.name)}</option>`).join('')}</optgroup>
+  <optgroup label="Individual children">${kids.map(s=>`<option value="s:${esc(s.id)}" ${sel==='s:'+s.id?'selected':''}>${esc(s.name)}${s.grade?' · Grade '+esc(s.grade):''}</option>`).join('')}</optgroup>`}
+const chMaxOpts=(n,cur)=>`<option value="0">All ${n} questions</option>${[5,10,15,20,30,40].filter(x=>x<n).map(x=>`<option value="${x}" ${+cur===x?'selected':''}>First ${x}</option>`).join('')}`;
+
+function chAssignPanel(){const all=chCatalog(),items=CH.asg.keys.map(k=>all.find(c=>c.key===k)).filter(Boolean);if(!items.length){CH.asg=null;return chLibrary()}
+  const kids=active(),grades=isOwner()?[...new Set(kids.map(s=>String(s.grade||'')).filter(Boolean))].sort((a,b)=>a-b):[],single=items.length===1&&items[0].src==='mine'?items[0]:null,sci=items.some(c=>c.src==='science');
+  return `<form class="card stack chpanel" data-form="chassign"><div class="row"><h2 class="grow">Assign ${items.length} chapter${items.length>1?'s':''}</h2><button type="button" class="btn ghost" data-act="chcancel">Cancel</button></div>
+  <p class="small muted">${items.map(c=>esc(c.title)).join(' · ')}</p>
+  ${grades.length?`<fieldset class="fld"><legend><b>Class</b> <span class="small muted">every child in the grade, including children who join later</span></legend><div class="row">${grades.map(g=>`<label class="ckband"><input type="checkbox" name="ct" value="g:${esc(g)}"> Grade ${esc(g)} <small>(${kids.filter(s=>String(s.grade)===g).length})</small></label>`).join('')}</div></fieldset>`:''}
+  <fieldset class="fld"><legend><b>Batches</b></legend><div class="row">${T('batches').map(b=>`<label class="ckband"><input type="checkbox" name="ct" value="b:${esc(b.id)}"> ${esc(b.name)} <small>(${inBatch(b).length})</small></label>`).join('')||'<span class="small muted">No batches yet. Add one in the Batches tab.</span>'}</div></fieldset>
+  <details><summary><b>Individual children</b> (${kids.length})</summary><div class="row" style="margin-top:.5rem">${kids.map(s=>`<label class="ckband"><input type="checkbox" name="ct" value="s:${esc(s.id)}"> ${esc(s.name)}${sci&&!s.scienceEnabled?' <small>· Science access off</small>':''}</label>`).join('')}</div></details>
+  <div class="row"><label>Due date (optional)<input id="ca-due" type="date" min="${today()}"></label>${single?`<label>Practice questions<select id="ca-maxq">${chMaxOpts(single.qs,0)}</select></label>`:''}</div>
+  <label>Note for the children (optional)<textarea id="ca-note" rows="2" maxlength="200" placeholder="e.g. Read the lesson first, then do the practice"></textarea></label>
+  ${sci?'<p class="small muted">Science Lab chapters only open for children whose Science Lab access is on (Students › open a child). Children with access off are skipped.</p>':''}
+  <div class="row"><button class="btn go">Assign</button></div></form>`}
+
+function chAssignments(){const all=chCatalog(),cmap={};all.forEach(c=>cmap[c.key]=c);const groups={};chAsgAll().forEach(x=>(groups[x.key]=groups[x.key]||[]).push(x));
+  const keys=Object.keys(groups).sort((a,b)=>(cmap[a]?cmap[a].title:'~').localeCompare(cmap[b]?cmap[b].title:'~'));
+  return `<section class="card stack"><div class="row"><h2 class="grow">Assignments</h2><button class="btn" data-act="chrefresh">Refresh progress</button></div>
+  <p class="small muted">Change the due date, note, practice questions or who it is assigned to. Removing an assignment keeps the children’s saved progress.</p>
+  ${keys.map(k=>{const c=cmap[k];return `<div class="card stack"><div class="row"><b class="grow">${esc(c?c.title:'Removed chapter')}</b>${c?`<span class="pill">${esc(c.subject)}</span>`:''}</div>${groups[k].map(x=>chAsgRow(x,c)).join('')}</div>`}).join('')||'<p class="muted">Nothing assigned yet. Open the Library, tick chapters and tap Assign.</p>'}</section>`}
+function chAsgRow(x,c){const a=x.a,kids=tgKids(a.target),st=kids.map(s=>[s,chStatus(x,s)]),done=st.filter(y=>y[1].done).length;
+  if(CH.edit===a.id){const sets=c&&c.sets||[];
+    return `<form class="stack chedit" data-form="chedit"><label>Assigned to<select id="ce-target">${chTargetOptions(a.target,false)}</select></label>
+    <div class="row"><label>Due date<input id="ce-due" type="date" value="${esc(a.due||'')}"></label>
+     ${x.kind==='lessonAssignments'&&c?`<label>Practice questions<select id="ce-maxq">${chMaxOpts(c.qs,a.maxQ)}</select></label>`:''}
+     ${x.kind==='assign'&&sets.length?`<label>Part<select id="ce-set"><option value="">Whole chapter</option>${sets.map((n,i)=>`<option value="${i}" ${a.set===i?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}</div>
+    <label>Note for the children<textarea id="ce-note" rows="2" maxlength="200">${esc(a.note||'')}</textarea></label>
+    <div class="row"><button class="btn navy">Save changes</button><button type="button" class="btn ghost" data-act="chcanceledit">Cancel</button></div></form>`}
+  return `<div class="item chasg"><div class="grow"><b>${tgTag(a.target)}: ${esc(tgName(a.target))}</b> <span class="small muted">· ${kids.length} child${kids.length===1?'':'ren'}</span>
+    <div class="small muted">${a.due?'Due '+prettyShort(a.due):'No due date'}${x.kind==='lessonAssignments'&&+a.maxQ?' · first '+a.maxQ+' questions':''}${x.kind==='assign'&&a.set!==''&&a.set!=null&&c&&c.sets?' · '+esc(c.sets[a.set]||''):''}${a.note?' · “'+esc(a.note)+'”':''}</div>
+    <div class="small"><b>${done}/${kids.length}</b> completed</div>
+    ${kids.length?`<details><summary class="small">Each child</summary>${st.map(([s,r])=>`<div class="row small"><span class="grow">${esc(s.name)}</span><span>${r.score?'Best '+r.score+' · ':''}${r.text}</span></div>`).join('')}</details>`:'<div class="small muted">No active children match this target.</div>'}</div>
+    <button class="btn" data-act="chedit" data-id="${esc(a.id)}">Edit</button><button class="btn ghost" data-act="chdel" data-id="${esc(a.id)}">${armed==='x'+a.id?'Tap again to remove':'Remove'}</button></div>`}
+
+function chCreate(){const f=lm.form;
+  return `<section class="card stack"><h2>Create a chapter</h2><p class="muted small">Type any topic. The AI drafts a concept page and practice questions; <b>you check and edit everything before children see it</b>. Only the topic is sent to the AI, never any child’s details. Publish it, then find it in the Library to assign.</p>
   <form class="stack" data-form="lmgen"><label>Topic, in your own words<textarea id="lm-topic" rows="2" maxlength="300" required placeholder="e.g. Photosynthesis for Grade 5 / Simple interest with real-life examples / समास इयत्ता ७">${esc(f.topic)}</textarea></label>
    <div class="row"><label>Subject<input id="lm-subject" maxlength="30" value="${esc(f.subject)}" placeholder="Science, Mathematics, English"></label><label>Grade<select id="lm-grade">${['1','2','3','4','5','6','7','8','9','10'].map(g=>`<option ${g===f.grade?'selected':''}>${g}</option>`).join('')}</select></label>
    <label>Board<select id="lm-board">${['CBSE','ICSE','State'].map(b=>`<option ${b===f.board?'selected':''}>${b}</option>`).join('')}</select></label>
    <label>Language<select id="lm-lang">${Object.entries(LM_LANGS).map(([k,v])=>`<option value="${k}" ${k===f.lang?'selected':''}>${v}</option>`).join('')}</select></label>
    <label>Questions<select id="lm-nq">${[10,20,30,50].map(n=>`<option ${n==f.nq?'selected':''}>${n}</option>`).join('')}</select></label></div>
    <div class="row"><button class="btn go" ${lm.busy?'disabled':''}>${lm.busy?'Writing the lesson… (about 20 seconds)':'Generate lesson'}</button><button type="button" class="btn" data-act="lmblank">Write one myself</button></div></form>
-   ${SYNC_URL?'':'<p class="small muted">The AI needs the Google Sheet connection. You can still write lessons yourself.</p>'}</section>
-  <section class="card stack"><h2>Your lessons</h2>${ls_.map(l=>`<div class="item"><div class="grow"><b>${esc(l.title)}</b> <span class="pill ${l.status==='published'?'ok':''}">${l.status==='published'?'Published':'Draft'}</span> <span class="pill">${l.access==='public'?'Public library':'Assigned only'}</span>
-   <div class="small muted">${esc(l.subject||'Subject')} · Grade ${esc(l.grade)} · ${esc(l.board||'')} · ${esc(LM_LANGS[l.lang]||'')} · ${(l.questions||[]).length} questions${l.by?' · '+esc(l.by):''}</div></div>
-   <button class="btn" data-act="lmPreview" data-id="${l.id}">Preview</button><button class="btn" data-act="lmedit" data-id="${l.id}">Edit</button>${l.status==='published'?`<button class="btn go" data-act="lmAssign" data-id="${esc(l.id)}">Assign</button>`:'<span class="small muted">Publish to assign</span>'}</div>`).join('')||'<p class="muted">No lessons yet.</p>'}</section>${existingChapterAssignmentsView()}${learningAssignmentsView()}`}
+   ${SYNC_URL?'':'<p class="small muted">The AI needs the Google Sheet connection. You can still write lessons yourself.</p>'}</section>`}
+
+Object.assign(acts,{
+  chsub(d){CH.sub=d.s;CH.asg=null;CH.edit=null;armed=null;lm.view='list';lm.d=null;render()},
+  chall(){chVisible().forEach(c=>{if(!(c.src==='mine'&&c.draft)&&CH.sel.indexOf(c.key)<0)CH.sel.push(c.key)});render()},
+  chnone(){CH.sel=[];render()},
+  chasg(d){const keys=d.k?[d.k]:CH.sel.slice();if(!keys.length)return;CH.asg={keys};render();window.scrollTo(0,0)},
+  chcancel(){CH.asg=null;render()},
+  chedit(d){CH.edit=d.id;armed=null;render()},chcanceledit(){CH.edit=null;render()},
+  chrefresh(){S.tAll(tpin).then(d=>{tdata=d;lmApply(d.lessons||[]);toast('Progress refreshed.');render()}).catch(tfail)},
+  chdel(d){if(armed!=='x'+d.id){armed='x'+d.id;render();return}const x=chAsgAll().find(y=>y.a.id===d.id);if(!x){armed=null;render();return}tDelK(x.kind,d.id).then(()=>toast('Assignment removed. Saved progress is kept.'))}
+});
+Object.assign(forms,{
+  chassign(){const all=chCatalog(),items=CH.asg.keys.map(k=>all.find(c=>c.key===k)).filter(Boolean),targets=[...document.querySelectorAll('input[name=ct]:checked')].map(x=>x.value);
+    if(!targets.length){msg='Choose at least one class, batch or child.';render();return}
+    const due=val('ca-due'),note=val('ca-note'),mq=document.getElementById('ca-maxq'),maxQ=mq?+mq.value:0;
+    if(due&&due<today()){msg='Choose today or a future due date.';render();return}
+    let made=0,upd=0,skip=0;const jobs=[];
+    items.forEach(c=>{if(c.src==='mine'&&c.draft)return;targets.forEach(t=>{
+      if(c.src==='science'&&tgKind(t)==='s'){const s=T('students').find(x=>x.id===tgId(t));if(s&&!s.scienceEnabled){skip++;return}}
+      const old=chFind(c,t),r=chRecord(c,t,{due,note,maxQ},old?old.a:null);if(old)upd++;else made++;jobs.push(chPut(r[0],r[1]))})});
+    if(!jobs.length){msg='Nothing was assigned: Science Lab access is off for the chosen children.';render();return}
+    Promise.all(jobs).then(()=>{CH.asg=null;CH.sel=[];CH.sub='assignments';msg='';toast('Assigned '+made+' new'+(upd?', updated '+upd:'')+(skip?'. Skipped '+skip+' (Science Lab access off).':'.'));render();window.scrollTo(0,0)}).catch(tfail)},
+  chedit(){const x=chAsgAll().find(y=>y.a.id===CH.edit),c=x&&chCatalog().find(z=>z.key===x.key);if(!x||!c){CH.edit=null;msg='That chapter is no longer available.';render();return}
+    const nt=val('ce-target')||x.a.target,mq=document.getElementById('ce-maxq'),st=document.getElementById('ce-set'),f={due:val('ce-due'),note:val('ce-note'),maxQ:mq?+mq.value:+x.a.maxQ||0,set:st?(st.value===''?'':+st.value):x.a.set};
+    if(nt!==x.a.target){const dupe=chFind(c,nt);if(dupe&&dupe.a.id!==x.a.id){msg='That chapter is already assigned to '+tgName(nt)+'. Edit that one instead.';render();return}
+      if(c.src==='science'&&tgKind(nt)==='s'){const s=T('students').find(y=>y.id===tgId(nt));if(s&&!s.scienceEnabled){msg='Science Lab access is off for '+s.name+'.';render();return}}}
+    const r=chRecord(c,nt,f,x.a),moved=r[1].id!==x.a.id;
+    chPut(r[0],r[1]).then(()=>moved?chDrop(r[0],x.a.id):null).then(()=>{CH.edit=CH.edit===x.a.id?null:CH.edit;msg='';toast('Assignment updated.');render()}).catch(tfail)}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.ch==='q'){CH.q=t.value;const l=document.getElementById('chlist');if(l)l.innerHTML=chRows()}});
+document.addEventListener('change',e=>{const t=e.target,k=t&&t.dataset&&t.dataset.ch;if(!k||k==='q')return;
+  if(k==='sel'){const i=CH.sel.indexOf(t.value);if(t.checked&&i<0)CH.sel.push(t.value);if(!t.checked&&i>=0)CH.sel.splice(i,1);const b=document.getElementById('chbar');if(b)b.innerHTML=chBar();return}
+  CH[k]=t.value;render();const el=document.querySelector('[data-ch="'+k+'"]');if(el)el.focus()});
 function lmPreviewView(){const d=lm.d;return `<section class="card stack"><div class="row"><h2 style="margin-right:auto">Teacher preview</h2><button class="btn" data-act="lmback">Back to content library</button></div><span class="pill">${esc(d.subject||'Subject')} · Grade ${esc(d.grade||'')}</span><h1>${esc(d.title)}</h1><p>${esc(d.learn?.intro||'')}</p>${(d.learn?.sections||[]).map(x=>`<section class="card"><h3>${esc(x.h)}</h3><p>${esc(x.b).replace(/\n/g,'<br>')}</p></section>`).join('')}${(d.examples||[]).map((x,i)=>`<details class="card"><summary>Example ${i+1}: ${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join('')}<h2>Practice preview · ${(d.questions||[]).length} questions</h2>${(d.questions||[]).map((q,i)=>`<div class="card"><b>Q${i+1}. ${esc(q.question)}</b><p class="small">${q.type==='num'?'Number answer':(q.options||[]).map(esc).join(' · ')}</p><details><summary>Show answer and hint</summary><p><b>Answer:</b> ${esc(q.answer)}</p><p>${esc(q.hint||'')}</p></details></div>`).join('')}</section>`}
 function lmEditor(){const d=lm.d,errs=lmCheck(d);
   return `<div class="row"><button class="btn" data-act="lmback">← All lessons</button></div>
@@ -693,8 +766,6 @@ function lmSet(path,v){const p=path.split('.');let o=lm.d;for(let i=0;i<p.length
 
 
 Object.assign(acts,{
-  lessonAssignRefresh(){S.tAll(tpin).then(d=>{tdata=d;lmApply(d.lessons||[]);msg='Assignments refreshed.';render()}).catch(tfail)},
-  lessonAssignDelete(d){tDelK('lessonAssignments',d.id).then(()=>{msg='Assignment removed.';render()})},
   lmblank(){lm.d={id:'',title:'',subject:'',grade:'5',board:'CBSE',lang:'en',topic:'',status:'draft',access:'assigned',learn:{intro:'',sections:[{h:'',b:''}]},examples:[],questions:[],card:null};lm.view='edit';render()},
   importScienceChapters(){if(!window.SCIENCE_DATA){loadMod('science').then(()=>acts.importScienceChapters()).catch(tfail);return}const src=window.SCIENCE_DATA||[];if(!src.length){msg='Science chapters could not be loaded. Please try again.';render();return}const existing=new Set(T('lessons').map(x=>x.id));const items=src.filter(c=>!existing.has('scg4_'+c.id)).map((c,i)=>({id:'scg4_'+c.id,no:1000+c.id,title:c.title,subject:'Science',grade:'4',board:'State',lang:'en',topic:c.title,status:'published',access:'assigned',learn:{intro:c.intro||c.tagline||'',sections:[{h:'Key facts',b:(c.facts||[]).join('\n')},{h:c.activity?.title||'Think about it',b:(c.activity?.prompt||'')+'\n'+(c.activity?.correct||c.activity?.hint||'')},{h:'Try at home',b:c.home||''}]},examples:[],questions:[...(c.activity?[{type:'mcq',question:c.activity.prompt,options:c.activity.choices,answer:c.activity.choices[c.activity.answer],hint:c.activity.correct||c.activity.hint||''}]:[]),...(c.questions||[]).map(q=>({type:'mcq',question:q.q,options:q.options,answer:q.options[q.answer],hint:q.explain||''}))],card:null,importedFromScience:true}));if(!items.length){msg='Science chapters are already in the library.';render();return}Promise.all(items.map(o=>S.tPut(tpin,'lessons',o))).then(()=>S.tAll(tpin)).then(d=>{tdata=d;lmApply(d.lessons||[]);msg=items.length+' Science chapters imported into the generic Content library. They remain assigned-only.';lm.view='list';render()}).catch(tfail)},
   importHindiKit(){
@@ -713,7 +784,6 @@ Object.assign(acts,{
     const lesson={id:'hindi-varnamala-grade4',no:Math.max(0,...T('lessons').map(x=>x.no||0))+1,title:'Hindi Varnamala, Matras and First Reading',subject:'Hindi',grade:'4',board:'General',lang:'hi',topic:'Hindi reading and writing foundations',status:'published',access:'assigned',learn:{intro:'A 26-session Hindi foundation course covering vowels, consonants, matras, reading, writing and simple sentences. The teacher can preview it before assigning it.',sections},examples:[],questions,card:null,source:'Hindi learning kit HTML',sourceInteractions:'Roadmap, letter charts, flashcards and quiz content have been adapted into the generic lesson format.'};
     tPutK('lessons',lesson).then(()=>S.tAll(tpin)).then(d=>{tdata=d;lmApply(d.lessons||[]);msg='Hindi chapter added. You can assign it below.';lm.view='list';render()}).catch(tfail)
   },
-  lmAssign(d){if(!T('lessons').some(x=>x.id===d.id&&x.status==='published')){msg='Publish this chapter before assigning it.';render();return}lm.assignLessonId=d.id;render();setTimeout(()=>document.getElementById('la-lesson')?.scrollIntoView({behavior:'smooth',block:'center'}),0)},
   lmPreview(d){const l=T('lessons').find(x=>x.id===d.id);if(!l)return;lm.d=JSON.parse(JSON.stringify(l));lm.view='preview';render();window.scrollTo(0,0)},
   lmedit(d){lm.d=JSON.parse(JSON.stringify(T('lessons').find(l=>l.id===d.id)));lm.view='edit';armed=null;render();window.scrollTo(0,0)},
   lmback(){lm.view='list';lm.d=null;armed=null;render()},
@@ -721,11 +791,11 @@ Object.assign(acts,{
   lmdel(d){const p=d.p.split('.');let o=lm.d;p.forEach(k=>o=o[k]);o.splice(+d.i,1);render()},
   lmsave(d){const x=lm.d;if(d.s==='published'){const e=lmCheck(x);if(e.length){toast('Fix the items listed above first.',true);return}}
     x.status=d.s;if(!x.id){x.id=newId('L');x.no=Math.max(0,...T('lessons').map(l=>l.no||0))+1}x.by=isOwner()?'':(tdata.me||{}).name||'';
-    tPutK('lessons',JSON.parse(JSON.stringify(x))).then(()=>{lmApply(T('lessons'));toast(d.s==='published'?'Published: children can find it under Learn → Chetana’s lessons.':'Saved as a draft.');lm.view='list';lm.d=null;render()})},
+    tPutK('lessons',JSON.parse(JSON.stringify(x))).then(()=>{lmApply(T('lessons'));toast(d.s==='published'?'Published. Find it in the Library and tap Assign to give it to a class, batch or child.':'Saved as a draft.');CH.sub='library';lm.view='list';lm.d=null;render()})},
   lmdelall(){if(armed!=='lm'){armed='lm';render();return}const id=lm.d.id;lm.view='list';lm.d=null;tDelK('lessons',id).then(()=>lmApply(T('lessons')))},
   lmcard(d){const l=T('lessons').find(x=>x.id===d.id);if(!l)return;cb=Object.assign(cbBlank(),l.card||{title:l.title,intro:l.learn.intro},{id:'',name:l.title,layout:'cards'});tview='cards';render();window.scrollTo(0,0)}
 });
-Object.assign(forms,{existingchapterassign(){const mod=val('ec-mod'),chapter=+val('ec-ch'),target=val('ec-target'),due=val('ec-due');if(!mod||!chapter||!target){msg='Choose a subject, chapter and child or batch.';render();return}if(due&&due<today()){msg='Choose today or a future due date.';render();return}const [kind,id]=target.split(':'),student=kind==='s'?T('students').find(x=>x.id===id):null,batch=kind==='b'?T('batches').find(x=>x.id===id):null;if(!student&&!batch){msg='The selected child or batch could not be found.';render();return}if(mod==='science'){if(student&&!student.scienceEnabled){msg='Science Lab access is off for this child. Enable it in the student profile before assigning Science chapters.';render();return}const o={id:'sa_'+kind+'_'+id+'_c'+chapter,target,chapter,due,targetName:student?student.name:batch.name,assignedOn:today()};S.tPut(tpin,'scienceAssignments',o).then(()=>{tdata.scienceAssignments=tdata.scienceAssignments||[];const i=tdata.scienceAssignments.findIndex(x=>x.id===o.id);if(i<0)tdata.scienceAssignments.push(o);else tdata.scienceAssignments[i]=o;msg='Science chapter assigned.';render()}).catch(tfail);return}const exists=T('assign').some(a=>a.target===target&&a.mod===mod&&+a.ch===chapter&&(a.set===''||a.set==null));if(exists){msg='This chapter is already assigned to that child or batch.';render();return}tPutK('assign',{id:newId('as'),target,mod,ch:chapter,set:'',due}).then(()=>{msg='Chapter assigned.';render()})},lessonassign(){const lessonId=val('la-lesson'),target=val('la-target'),due=val('la-due');if(!lessonId||!target){msg='Choose a published chapter and a child or batch.';render();return}if(due&&due<today()){msg='Choose today or a future due date.';render();return}const lesson=T('lessons').find(l=>l.id===lessonId);if(!lesson||lesson.status!=='published'){msg='Publish this chapter before assigning it.';render();return}if(T('lessonAssignments').some(a=>a.lessonId===lessonId&&a.target===target)){msg='This chapter is already assigned to that child or batch.';render();return}const [kind,id]=target.split(':'),student=kind==='s'?T('students').find(x=>x.id===id):null,batch=kind==='b'?T('batches').find(x=>x.id===id):null;if(!student&&!batch){msg='The selected child or batch could not be found.';render();return}const o={id:newId('la'),lessonId,target,targetType:kind==='s'?'individual':'batch',targetName:student?student.name:batch.name,due,assignedOn:today()};tPutK('lessonAssignments',o).then(()=>{lm.assignLessonId='';tview='lessons';msg='Chapter assigned.';render()})},lmgen(){const f=lm.form={topic:val('lm-topic'),subject:val('lm-subject'),grade:val('lm-grade'),board:val('lm-board'),lang:val('lm-lang'),nq:+val('lm-nq')};if(!f.topic)return;
+Object.assign(forms,{lmgen(){const f=lm.form={topic:val('lm-topic'),subject:val('lm-subject'),grade:val('lm-grade'),board:val('lm-board'),lang:val('lm-lang'),nq:+val('lm-nq')};if(!f.topic)return;
   if(!SYNC_URL){toast('The AI needs the Google Sheet connection.',true);return}lm.busy=true;render();
   call('tGen',{pin:tpin,o:f},0).then(j=>{lm.busy=false;lm.d=lmFromAI(j,f);lm.view='edit';render();window.scrollTo(0,0)}).catch(e=>{lm.busy=false;render();tfail(e)})}});
 let lmT=null;

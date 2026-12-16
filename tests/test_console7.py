@@ -54,9 +54,14 @@ def test_homework_marks_assign_worksheet(page):
         page.click("form[data-form=addmark] button")
     assert page.locator(".spark").count() == 1 and "▲ 24%" in page.locator(".markrow").inner_text()
     # assign practice and see it on the kid's page
-    page.click("[data-act=ttab][data-t=assign]")
-    page.click("form[data-form=addasg] button")
-    assert "0 of 1 done" in page.locator("#app").inner_text()
+    page.click("[data-act=ttab][data-t=lessons]")
+    page.fill("[data-ch=q]", "addition")
+    page.locator("#chlist [data-act=chasg]").first.click()
+    page.locator("details:has-text(\"Individual children\") summary").first.click()
+    page.locator("input[name=ct][value^='s:']").first.check()
+    page.click("form[data-form=chassign] button.go")
+    page.wait_for_selector(".chasg")
+    assert "0/1" in page.locator("#app").inner_text()
     page.go("kids"); page.fill("#kn", "Aarav"); page.click("text=Next"); pin(page, "1111"); page.wait_for_timeout(300)
     assert "From Chetana ma’am" in page.locator("#app").inner_text()
     # worksheet
