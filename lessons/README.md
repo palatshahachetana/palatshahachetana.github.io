@@ -3,8 +3,8 @@
 A lesson is a file in this folder. Teachers see it under **Chapters > Library** (Interactive), can **Preview** it and **Assign** it to a child, batch or class. Children open it from their learning page. No Apps Script change is needed.
 
 ## Add a lesson
-1. Create `lessons/002-short-name.js` that calls `CTLesson(2,{steps:[...]})`.
-2. Add one line to `lessons/catalog.js` with the same `no`, the file name, title, subject, grade and lang (`en`, `mr`, `hi`).
+1. Add `CTLesson(number,{steps:[...]})` to a subject file (`maths.js` 101+, `science.js` 201+, `history.js` 301+, `hindi.js` 401+), or to a new file.
+2. Add its title to that file's list in `lessons/catalog.js`, at the end (a title's position gives its number).
 3. Run `pytest -q tests/test_interactive_lessons.py`.
 
 Never change or reuse a `no`: assignments and scores are saved against it. This repository is public, so no student details and no copied textbook pages.

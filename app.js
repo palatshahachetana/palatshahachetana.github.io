@@ -56,6 +56,17 @@ const S=SYNC_URL?Remote:Local;
 /* ====== interactive lessons built in code (lessons/catalog.js; player in mod-lesson.js) ====== */
 window.CT_LESSON_DATA={};
 window.CTLesson=(no,d)=>{window.CT_LESSON_DATA[no]=d};
+/* short builders used by the lesson files; in Q the first option given is the right one (the player mixes them) */
+window.LSN={
+  L:(title,html)=>({type:'learn',title,html}),
+  C:(title,cards,say)=>({type:'cards',title,say,cards:cards.map(([front,back,speak])=>({front,back,speak}))}),
+  Q:(q,options,explain)=>({type:'mcq',q,options,answer:0,explain}),
+  T:(q,answer,explain)=>({type:'type',q,answer:String(answer),explain}),
+  S:(title,groups,items)=>({type:'sort',title,groups,items}),
+  O:(q,items,explain)=>({type:'order',q,items,explain}),
+  M:(title,pairs)=>({type:'match',title,pairs}),
+  X:(title,mount)=>({type:'custom',title,mount})
+};
 const lessonList=()=>window.CT_LESSONS||[];
 const lessonMeta=no=>lessonList().find(l=>l.no===+no);
 const scripts={};

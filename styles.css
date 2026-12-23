@@ -396,3 +396,10 @@ details.card h4{margin:14px 0 4px;font-size:15px;color:var(--accent)}details.car
 .nozone a[href="#world"],.nozone a[href="#pune"],.nozone a.lib[href="#kids"],.nozone .foot a[href="#kids"]{display:none!important}
 .lp-card{min-height:88px}
 .lp-match{grid-template-columns:1fr 1fr}
+.lp-hi .opts .btn,.lp-hi .lp-match .btn{font-size:1.6rem;font-family:'Noto Sans Devanagari',sans-serif}
+.lp-chart{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.lp-chart button{font:inherit;font-weight:700;font-size:.8rem;padding:.35rem 0;border:1px solid #8886;border-radius:6px;background:transparent;color:inherit;min-width:0}
+.lp-chart button[aria-pressed="true"],.lp-frame button[aria-pressed="true"]{background:#E8A91A;color:#1B2142}
+.lp-frame{display:grid;grid-template-columns:repeat(5,52px);gap:6px;justify-content:center}
+.lp-frame button{height:52px;border:2px solid currentColor;border-radius:8px;background:transparent;color:inherit;font-size:1.4rem}
+.lp-clock{display:block;width:100%;max-width:220px;margin:0 auto}
