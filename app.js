@@ -53,6 +53,29 @@ const Remote={names:async()=>[],login:(id,pin,name)=>call('login',{id,pin,name})
   tAll:pin=>call('tAll',{pin}),tPut:(pin,kind,o)=>call('tPut',{pin,kind,o}),tDel:(pin,kind,id)=>call('tDel',{pin,kind,id}),lead:o=>call('lead',{o}),pView:(id,pin,name)=>call('pView',{id,pin,name}),board:()=>call('board',{}),camps:()=>call('camps',{})};
 const S=SYNC_URL?Remote:Local;
 
+/* ====== interactive lessons built in code (lessons/catalog.js; player in mod-lesson.js) ====== */
+window.CT_LESSON_DATA={};
+window.CTLesson=(no,d)=>{window.CT_LESSON_DATA[no]=d};
+const lessonList=()=>window.CT_LESSONS||[];
+const lessonMeta=no=>lessonList().find(l=>l.no===+no);
+const scripts={};
+function loadScript(src){return scripts[src]||(scripts[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete scripts[src];s.remove();rej(Error('load'))};document.head.appendChild(s)}))}
+let lsnNo=0,lsnPreview=0;
+function lessonPage(){
+  if(!kid)return `<section class="card stack"><h1>Kids login required</h1><a class="btn go" href="#kids">Kids Login</a></section>`;
+  if(!lessonMeta(lsnNo)||!(kid.assign||[]).some(a=>a.mod==='lesson'&&+a.ch===lsnNo))return `<section class="card stack"><p>Open your lesson from My Learning.</p><a class="btn" href="#kids">My Learning</a></section>`;
+  return `<div class="row"><a class="btn ghost" href="#kids">← My Learning</a></div><div id="lsn" data-no="${lsnNo}"></div>`}
+
+/* ====== Kids' zone: guests and Grades 1-3 only ====== */
+const ZONEV=['world','pune','buddy','island','boss','duel','events','read'];
+const zoneGrade=g=>{const n=+((String(g==null?'':g).match(/\d+/)||[0])[0]);return n>=1&&n<=3};
+function zoneOpen(){if(kid)return zoneGrade(kid.grade);const sv=ls.get('ct_kid');return !sv||sv.grade==null||zoneGrade(sv.grade)}
+let restoring=false;
+function restoreKid(){const sv=ls.get('ct_kid');triedAuto=true;restoring=true;
+  S.login(sv.id,sv.pin).then(s=>{kid=s;kidPin=sv.pin}).catch(e=>{if(e.message==='Wrong PIN')ls.set('ct_kid',null)}).then(()=>{restoring=false;render()})}
+function zoneClosed(){return `<section class="card stack center"><h1>Kids’ World is for Grades 1 to 3</h1><p class="muted">Your lessons are waiting on your learning page.</p>
+  <div class="row" style="justify-content:center"><a class="btn go" href="#kids">My Learning</a><a class="btn" href="#learn">Learning library</a></div></section>`}
+
 /* ====== study missions ====== */
 const fmtN=n=>n<0?'(−'+(-n)+')':String(n);
 const word=n=>n>=0?'earn '+n:'owe '+(-n);
@@ -198,7 +221,8 @@ ${msg?`<p class="pill bad" role="alert">${esc(msg)}</p>`:''}
 ${needOk?`<button class="btn go" data-act="po">OK</button>`:`<button class="btn" data-act="pcancel">Back</button>`}</div></section>`}
 
 function kids(){
-  if(sess)return game();
+  if(sess&&zoneOpen())return game();
+  sess=null;
   if(kid)return kidHome();
   if(pick)return pad('Hi '+pick.name+'!','Enter your 4-digit PIN',false);
   if(!triedAuto){triedAuto=true;const sv=ls.get('ct_kid');if(sv){S.login(sv.id,sv.pin).then(s=>{kid=s;kidPin=sv.pin;render()}).catch(()=>{ls.set('ct_kid',null);render()});return `<p class="muted">Loading…</p>`}}
@@ -207,18 +231,18 @@ function kids(){
   <form class="card stack" data-form="kidname"><label>My first name<input id="kn" required maxlength="20" autocomplete="off" autocapitalize="words" style="font-size:24px"></label>
   <button class="btn go big">Next</button><p class="small muted">Don’t have a PIN yet? Ask Chetana ma’am.</p></form></section>`}
 
-function kidHome(){const st=streak(kid),tr=tricky(kid);return `<div id="funslot" data-k="mini">${window.buddyMini?buddyMini():''}</div>${examCard(kid.exams,true)}
+function kidHome(){const st=streak(kid),tr=tricky(kid),zone=zoneOpen(),sci=kid.scienceEnabled,work=(kid.assign||[]).length||(kid.lessonAssignments||[]).length||sci;return `${zone?`<div id="funslot" data-k="mini">${window.buddyMini?buddyMini():''}</div>`:''}${examCard(kid.exams,true)}
 <section class="stack"><h1>Hi ${esc(kid.name)}!</h1>
 <div class="grid"><div class="card center"><div class="stat">★ ${kid.stars||0}</div><div class="muted small">stars earned</div></div>
 <div class="card center"><div class="stat">${st}</div><div class="muted small">day${st===1?'':'s'} in a row</div></div>
-<div class="card center"><div class="stat">${kid.teach||0}</div><div class="muted small">teach-back missions</div></div></div>
+${zone?`<div class="card center"><div class="stat">${kid.teach||0}</div><div class="muted small">teach-back missions</div></div>`:''}</div>
 ${kid.note?`<div class="card"><b>From Chetana ma'am:</b> ${esc(kid.note)}</div>`:''}</section>
-${kidAssigned()}${kidLearningAssignments()}${kid.scienceEnabled?`<a class="sci-kid-link" href="#science"><span>🔬</span><b>Science Lab</b><small>Open your assigned Grade 4 chapters →</small></a>`:''}${tonight()}
-<section class="stack"><h2>Today's missions</h2><div class="grid">
+${kidAssigned()}${kidLearningAssignments()}${kid.scienceEnabled?`<a class="sci-kid-link" href="#science"><span>🔬</span><b>Science Lab</b><small>Open your assigned Grade 4 chapters →</small></a>`:''}${!zone&&!work?'<section class="card stack"><h2>Nothing assigned yet</h2><p class="muted">New chapters from Chetana ma’am will appear here.</p><a class="btn" href="#learn">Learning library</a></section>':''}${tonight()}
+${zone?`<section class="stack"><h2>Today's missions</h2><div class="grid">
 ${GK.map(k=>{const s=stat(kid,k);return `<div class="card stack"><h3>${G[k].name}</h3><p class="muted small">${G[k].sub}</p>
 <div class="bar" role="img" aria-label="${s.m} of ${s.total} mastered"><i style="width:${s.m/s.total*100}%"></i></div><p class="small muted">${s.m} of ${s.total} mastered</p>
-<button class="btn go" data-act="play" data-g="${k}">Play</button></div>`}).join('')}</div></section>
-${tr.length?`<section class="card stack"><h2>My tricky ones</h2><p class="muted small">These come back more often until you beat them 3 times in a row.</p>
+<button class="btn go" data-act="play" data-g="${k}">Play</button></div>`}).join('')}</div></section>`:''}
+${zone&&tr.length?`<section class="card stack"><h2>My tricky ones</h2><p class="muted small">These come back more often until you beat them 3 times in a row.</p>
 <div class="chips">${tr.map(t=>`<span class="pill bad dev">${esc(t)}</span>`).join('')}</div></section>`:''}
 <div class="row"><button class="btn ghost" data-act="notme">Not ${esc(kid.name)}? Switch student</button></div>`}
 
@@ -273,7 +297,7 @@ const acts={
   pb(){buf=buf.slice(0,-1);render()},
   po(){const need=!SYNC_URL&&!db().tpin?6:4;if(buf.length<need){msg='Enter at least '+need+' digits.';render();return}const p=buf;buf='';S.tAll(p).then(d=>{tpin=p;tdata=d;lmApply(d.lessons||[]);msg='';render()}).catch(tfail)},
   notme(){kid=null;kidPin='';names=null;ls.set('ct_kid',null);render()},
-  play(d){sess={g:d.g,q:buildQueue(d.g),i:0,right:0,input:'',phase:'ask'};saveNote='';render()},
+  play(d){if(!zoneOpen())return;sess={g:d.g,q:buildQueue(d.g),i:0,right:0,input:'',phase:'ask'};saveNote='';render()},
   quit(){sess=null;render()},
   ans(d){if(sess.phase==='ask')answer(d.v)},
   gp(d){if(sess.phase!=='ask')return;if(sess.input.replace('-','').length<3)sess.input+=d.d;render()},
@@ -282,8 +306,8 @@ const acts={
   go(){if(sess.phase!=='ask'||!/\d/.test(sess.input))return;answer(String(parseInt(sess.input,10)))},
   next(){next()},
   teach(){kid.teach=(kid.teach||0)+1;sess.taught=true;saveKid()},
-  tlock(){tpin='';tdata=null;tsel=null;gTok=null;tTedit=null;tview='today';sciTeacherPreview=false;sciChapter=null;sciAnswers={};sciActivityAnswer=null;sciParticleState='solid';msg='';try{google.accounts.id.disableAutoSelect()}catch(e){}render()},
-  ttab(d){tview=d.t;tsel=null;trm=null;armed=null;msg='';render()},
+  tlock(){lsnPreview=0;if(window.lessonReset)lessonReset();tpin='';tdata=null;tsel=null;gTok=null;tTedit=null;tview='today';sciTeacherPreview=false;sciChapter=null;sciAnswers={};sciActivityAnswer=null;sciParticleState='solid';msg='';try{google.accounts.id.disableAutoSelect()}catch(e){}render()},
+  ttab(d){lsnPreview=0;tview=d.t;tsel=null;trm=null;armed=null;msg='';render()},
   tsel(d){tsel=d.id;armed=null;render();window.scrollTo(0,0)},
   tback(){tsel=null;armed=null;render()},
   sample(){const mk=(name,grade)=>({id:newId('s'),name,grade,pin:'1234',level:0,note:'',mistakes:[]});
@@ -313,6 +337,7 @@ Object.assign(acts,{
   sciComplete(d){if(sciTeacherPreview)return;const c=(window.SCIENCE_DATA||[]).find(x=>x.id===+d.id);if(!kid||!kid.scienceEnabled||!sciAssignmentFor(+d.id)||!c)return;const id=kid.id,pin=kidPin,name=kid.name,score=c.questions.reduce((n,x,i)=>n+(sciAnswers[i]===x.answer?1:0),0);S.login(id,pin,name).then(s=>{kid=s;if(!s.scienceEnabled||!(s.scienceAssignments||[]).some(a=>+a.chapter===+c.id)){sciChapter=null;render();return}kid.progress=kid.progress||{};const k='sc'+c.id,old=kid.progress[k]||{},attempts=(old.attempts||0)+1,done=!!old.done||score>=2;kid.progress[k]=Object.assign({},old,{b:done?3:(old.b||1),done,score,total:c.questions.length,bestScore:Math.max(old.bestScore||0,score),lastScore:score,lastAttempt:today(),attempts});if(done&&!old.done){kid.progress[k].completedAt=today();addStars(5)}if(score<2&&!done){sciAnswers={};sciActivityAnswer=null}saveKid()}).catch(()=>{kid=null;kidPin='';sciChapter=null;render()})}
 });
 const forms={
+  kidname(){const n=val('kn');if(!n)return;pick={name:n};buf='';msg='';render()},
   addstudent(){const pin=val('as-pin');if(!/^\d{4}$/.test(pin)){msg='The PIN must be 4 digits.';render();return}
     putStudent({id:newId('s'),name:val('as-name'),grade:val('as-grade'),pin,level:0,note:'',mistakes:[]})},
   savestudent(){const s=tdata.students.find(x=>x.id===tsel),pin=val('es-pin');if(!/^\d{4}$/.test(pin)){msg='The PIN must be 4 digits.';render();return}
@@ -1128,11 +1153,11 @@ const T=k=>(tdata&&tdata[k])||[];
 const rupee=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const prettyShort=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
 function asgFor(s){return T('assign').filter(a=>a.target==='s:'+s.id||a.target==='b:'+s.batch||a.target==='g:'+String(s.grade||''))}
-function asgDone(a,prog){const M=MODS[a.mod];if(!M)return false;const k=M.key+a.ch+(a.set!=null&&a.set!==''?'_'+a.set:'');
+function asgDone(a,prog){if(a.mod==='lesson')return !!((prog||{})['il'+a.ch]||{}).done;const M=MODS[a.mod];if(!M)return false;const k=M.key+a.ch+(a.set!=null&&a.set!==''?'_'+a.set:'');
   if(a.set!==''&&a.set!=null)return((prog||{})[k]||{}).b>=7;const c=(M.ch||[]).find(c=>c.n==a.ch);return c?chState(prog||{},a.mod,c).done:false}
-function asgLabel(a){const M=MODS[a.mod],c=M&&M.ch&&M.ch.find(c=>c.n==a.ch);return `${M?M.name:a.mod}: ${c?c.title:'Chapter '+a.ch}${a.set!==''&&a.set!=null&&c&&c.sets?' – '+c.sets[a.set].name:''}`}
+function asgLabel(a){if(a.mod==='lesson'){const l=lessonMeta(a.ch);return l?`${l.subject}: ${l.title}`:'Lesson'}const M=MODS[a.mod],c=M&&M.ch&&M.ch.find(c=>c.n==a.ch);return `${M?M.name:a.mod}: ${c?c.title:'Chapter '+a.ch}${a.set!==''&&a.set!=null&&c&&c.sets?' – '+c.sets[a.set].name:''}`}
 function kidAssigned(){const l=(kid&&kid.assign)||[];if(!l.length)return '';const t=today();
-  return `<section class="card stack"><h2>📌 From Chetana ma’am</h2>${l.map(a=>{const ok=asgDone(a,kid.progress);return `<a class="tn${ok?' done':''}" href="#${a.mod}" data-act="asggo" data-m="${a.mod}" data-n="${a.ch}"><span aria-hidden="true">${ok?'✅':a.due&&a.due<t?'⏰':'📘'}</span><span class="grow"><b>${esc(asgLabel(a))}</b><small>${ok?'Done!':a.due?'By '+prettyShort(a.due):''}${a.note?(ok||a.due?' · ':'')+esc(a.note):''}</small></span></a>`}).join('')}</section>`}
+  return `<section class="card stack"><h2>📌 From Chetana ma’am</h2>${l.map(a=>{const ok=asgDone(a,kid.progress);return `<a class="tn${ok?' done':''}" href="#${a.mod}" data-act="${a.mod==='lesson'?'lsnOpen':'asggo'}" data-m="${a.mod}" data-n="${a.ch}"><span aria-hidden="true">${ok?'✅':a.due&&a.due<t?'⏰':'📘'}</span><span class="grow"><b>${esc(asgLabel(a))}</b><small>${ok?'Done!':a.due?'By '+prettyShort(a.due):''}${a.note?(ok||a.due?' · ':'')+esc(a.note):''}</small></span></a>`}).join('')}</section>`}
 const LM_LANGS={en:'English',mr:'मराठी (Marathi)',hi:'हिंदी (Hindi)'};
 function lmCheck(d){const errs=[];if(!d.title)errs.push('Add a title.');const qs=d.questions||[];if(qs.length<3)errs.push(`Add at least 3 questions (now ${qs.length}).`);
   qs.forEach((q,i)=>{const n=i+1;if(!String(q.question||'').trim())errs.push(`Q${n}: question is empty.`);
@@ -1158,8 +1183,8 @@ const weekKey=()=>{const d=new Date(),t=new Date(Date.UTC(d.getFullYear(),d.getM
   const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'-W'+String(Math.ceil(((t-y)/864e5+1)/7)).padStart(2,'0')};
 const QPOOL=[{ev:'set',n:2,t:'Pass 2 practice sets in any subject',href:'#learn'},{ev:'pune',n:1,t:'Earn a Pune Ride stamp',href:'#pune'},{ev:'mission',n:2,t:'Finish 2 quick missions',href:'#kids'},
   {ev:'fix',n:3,t:'Fix 3 of your mistakes',href:'#practice'},{ev:'mixed',n:1,t:'Score 15 or more in a mixed test',href:'#practice'},{ev:'toy',n:5,t:'Get 5 right in the 3D toys',href:'#toys'}];
-function questTasks(){const w=weekKey(),seed=w.split('').reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7),idx=[];let s=seed;
-  while(idx.length<3){s=(s*1103515245+12345)>>>0;const i=s%QPOOL.length;if(idx.indexOf(i)<0)idx.push(i)}return idx.map(i=>QPOOL[i])}
+function questTasks(){const w=weekKey(),seed=w.split('').reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7),idx=[],pool=zoneOpen()?QPOOL:QPOOL.filter(t=>t.ev!=='pune'&&t.ev!=='mission');let s=seed;
+  while(idx.length<3){s=(s*1103515245+12345)>>>0;const i=s%pool.length;if(idx.indexOf(i)<0)idx.push(i)}return idx.map(i=>pool[i])}
 function questState(){let q=ls.get('ct_week');if(!q||q.wk!==weekKey())q={wk:weekKey(),ev:{},done:false};return q}
 function qev(name){const q=questState();q.ev[name]=(q.ev[name]||0)+1;const all=questTasks().every(t=>(q.ev[t.ev]||0)>=t.n);
   if(all&&!q.done){q.done=true;ls.set('ct_trophies',(ls.get('ct_trophies')||0)+1);setTimeout(()=>toast('🏆 Weekly quest complete! You won a trophy.'),400)}ls.set('ct_week',q)}
@@ -1168,14 +1193,14 @@ function questCard(){const q=questState(),ts=questTasks(),tro=ls.get('ct_trophie
   ${ts.map(t=>{const n=Math.min(q.ev[t.ev]||0,t.n),ok=n>=t.n;return `<a class="qt${ok?' ok':''}" href="${t.href}"><span aria-hidden="true">${ok?'✅':'⬜'}</span><span class="grow">${t.t}</span><b>${n}/${t.n}</b></a>`}).join('')}
   <p class="small muted">${q.done?'Quest complete! A new one starts on Monday.':'Finish all three by Sunday to win a trophy.'}</p></section>`}
 /* Tonight's 10 minutes */
-function tonight(){const out=[],asg=(kid&&kid.assign||[]).filter(a=>!asgDone(a,kid.progress));if(asg.length)out.push(['\ud83d\udccc',asgLabel(asg[0]),'Set by Chetana ma\u2019am','#'+asg[0].mod,'5 min']);const _x=0,mx=mxList().length,prog=kid?(kid.progress||{}):(ls.get('ct_ph')||{});
+function tonight(){const out=[],asg=(kid&&kid.assign||[]).filter(a=>!asgDone(a,kid.progress));if(asg.length)out.push(['\ud83d\udccc',asgLabel(asg[0]),'Set by Chetana ma\u2019am','#'+asg[0].mod,'5 min',asg[0].mod==='lesson'?asg[0].ch:0]);const _x=0,mx=mxList().length,prog=kid?(kid.progress||{}):(ls.get('ct_ph')||{});
   if(mx>=3)out.push(['🔁','Fix your mistakes',`${Math.min(mx,10)} questions you got wrong before`,'#practice','3 min']);
   for(const m of Object.keys(MODS)){const M=MODS[m];if(!M.ch)continue;const c=M.ch.find(c=>{const s=chState(prog,m,c);return s.played&&!s.done});
     if(c){out.push(['📘',M.name+': '+c.title,'Carry on where you stopped','#'+m,'4 min']);break}}
-  if(kid){const k=GK.find(k=>stat(kid,k).weak.length);if(k)out.push(['⚡',G[k].name,'Your tricky ones are waiting','#kids','3 min'])}
-  const pr=pzProg();if(out.length<3&&pr.done.length<PSTOPS.length)out.push(['🛺','Pune Ride: '+PSTOPS[Math.min(pr.at,PSTOPS.length-1)].name,'Next stop on your ride','#pune','3 min']);
+  if(kid&&zoneOpen()){const k=GK.find(k=>stat(kid,k).weak.length);if(k)out.push(['⚡',G[k].name,'Your tricky ones are waiting','#kids','3 min'])}
+  const pr=pzProg();if(zoneOpen()&&out.length<3&&pr.done.length<PSTOPS.length)out.push(['🛺','Pune Ride: '+PSTOPS[Math.min(pr.at,PSTOPS.length-1)].name,'Next stop on your ride','#pune','3 min']);
   if(out.length<3)out.push(['🧊','3D toys','Shapes, place value or fraction cake','#toys','3 min']);
-  return `<section class="card stack tonight"><h2>🌙 Tonight’s 10 minutes</h2>${out.slice(0,3).map(([e,t,s,h,m])=>`<a class="tn" href="${h}"><span aria-hidden="true">${e}</span><span class="grow"><b>${esc(t)}</b><small>${esc(s)}</small></span><em>${m}</em></a>`).join('')}</section>`}
+  return `<section class="card stack tonight"><h2>🌙 Tonight’s 10 minutes</h2>${out.slice(0,3).map(([e,t,s,h,m,l])=>`<a class="tn" href="${h}"${l?` data-act="lsnOpen" data-n="${l}"`:''}><span aria-hidden="true">${e}</span><span class="grow"><b>${esc(t)}</b><small>${esc(s)}</small></span><em>${m}</em></a>`).join('')}</section>`}
 /* a small quiz runner for mistakes and mixed tests */
 let qz=null;
 function qzStart(kindName,qs,meta){qz={kind:kindName,q:qs,i:0,right:0,phase:'ask',input:'',built:[],meta:meta||{}};render();window.scrollTo(0,0)}
@@ -1363,8 +1388,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(f){e.preventDefault();forms[f.dataset.form](f)}});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-change="estatus"]');if(el){const en=tdata.enquiries.find(x=>x.id===el.dataset.id);en.status=el.value;S.tPut(tpin,'enquiries',en).then(render).catch(tfail)}});
 
-const TITLES={parent:'Parent progress page',camps:'Holiday camps',buddy:'Study buddy',island:'My island',boss:'Boss battles',duel:'Beat your parent',events:'Festival events',read:'Read-aloud stars',challenge:'Free monthly maths challenge',invite:'Invite a friend',home:'Grades 1–10 tuition in Hinjawadi, Pune and online',programmes:'Programmes',about:'About Chetana',learn:'Free learning library',faq:'Questions parents ask',book:'Book a free demo class',check:'Free 10-minute starting check',world:'Kids’ World',pune:'Pune Ride',privacy:'Privacy',guide:'Parent guide',science:'Science Lab · Grade 4',kids:'Kids’ Zone',teacher:'Teacher console',practice:'Practice',toys:'3D toys',notfound:'Page not found'};
-function setTitle(){const t=MODS[view]?MODS[view].title:TITLES[view]||'';document.title=(t?t+' · ':'')+'Chetana’s Tutoring'}
+const TITLES={parent:'Parent progress page',camps:'Holiday camps',buddy:'Study buddy',island:'My island',boss:'Boss battles',duel:'Beat your parent',events:'Festival events',read:'Read-aloud stars',challenge:'Free monthly maths challenge',invite:'Invite a friend',home:'Grades 1–10 tuition in Hinjawadi, Pune and online',programmes:'Programmes',about:'About Chetana',learn:'Free learning library',faq:'Questions parents ask',book:'Book a free demo class',check:'Free 10-minute starting check',world:'Kids’ World',pune:'Pune Ride',privacy:'Privacy',guide:'Parent guide',science:'Science Lab · Grade 4',kids:'Kids’ Zone',teacher:'Teacher console',practice:'Practice',toys:'3D toys',notfound:'Page not found',lesson:'Lesson'};
+function setTitle(){const t=MODS[view]?MODS[view].title:view==='kids'&&!zoneOpen()?'My Learning':TITLES[view]||'';document.title=(t?t+' · ':'')+'Chetana’s Tutoring'}
 function funSlots(){const el=document.getElementById('funslot');if(el&&window.funReady)el.innerHTML=el.dataset.k==='zone'?funZone():buddyMini()}
 
 /* ====== exam mode, parent progress page, holiday camps ====== */
@@ -1408,6 +1433,7 @@ let sciChapter=null,sciAnswers={},sciActivityAnswer=null,sciAutoTried=false,sciT
 /* assigned created chapters: the teacher can limit how many practice questions a child gets (a.maxQ) */
 function assignedQs(l,a){const qs=l.questions||[],n=+(a&&a.maxQ)||0;return n>0&&n<qs.length?qs.slice(0,n):qs}
 Object.assign(acts,{
+  lsnOpen(d){lsnNo=+d.n;if(window.lessonReset)lessonReset();if(view==='lesson')render();else location.hash='lesson';window.scrollTo(0,0)},
   openAssignedLesson(d){activeLessonId=d.id;lessonQuizAnswers={};msg='';location.hash='assignedlesson';render();window.scrollTo(0,0)},
   submitAssignedLesson(d){const l=(kid&&kid.lessons||[]).find(x=>x.id===d.id),a=(kid&&kid.lessonAssignments||[]).find(x=>x.lessonId===d.id);if(!l||!a)return;
     const qs=assignedQs(l,a);if(qs.some((q,i)=>!String(lessonQuizAnswers[i]||'').trim())){msg='Answer every question first.';render();return}
@@ -1465,11 +1491,18 @@ function scienceVisual(c){
   return `<div class="sci-visual emoji-row">${c.visualItems.map(x=>`<span>${x}</span>`).join('')}</div>`;
 }
 
-function render(){setTitle();if(window.funReset&&FUNV.indexOf(view)<0)funReset();if(window.funMount&&view!=='island')funMount(view);if((FUNV.indexOf(view)>=0||view==='world'||view==='kids')&&!window.funReady&&!document.getElementById('fjs')){const f=document.createElement('script');f.id='fjs';f.src='mod-fun.js';f.onload=()=>{if(FUNV.indexOf(view)>=0)render();else funSlots()};f.onerror=()=>document.getElementById('fjs').remove();document.head.appendChild(f)}if(FUNV.indexOf(view)>=0&&!window.funReady){app.innerHTML='<p class="muted center" role="status">Loading\u2026</p>';return}if(view!=='world')unmountWorld();if(view!=='toys')unmountToys();applyLang();if(view==='teacher'&&!window.teacherReady){if(!document.getElementById('tjs')){const t=document.createElement('script');t.id='tjs';t.src='mod-teacher.js';t.onload=render;t.onerror=()=>{app.innerHTML='<section class="card"><p>Could not load the teacher area. Check the internet and try again.</p></section>';document.getElementById('tjs').remove()};document.head.appendChild(t)}app.innerHTML='<p class="muted center" role="status">Loading\u2026</p>';return}
-  const NEED=MODS[view]?[view]:['teacher','kids','world','practice','boss','duel','challenge'].indexOf(view)>=0?Object.keys(MODS):[];if(!needMods(NEED)){app.innerHTML='<p class="muted center" role="status">Loading\u2026</p>';return}app.innerHTML=FUNV.indexOf(view)>=0?funView(view):view==='science'?sciencePage():view==='assignedlesson'?assignedLessonPage():view==='parent'?parentPage():view==='camps'?campsPage():view==='kids'?kids():view==='teacher'?teacher():MODS[view]?modPage():view==='programmes'?programmes():view==='about'?about():view==='learn'?learn():view==='faq'?faq():view==='book'?book():view==='world'?world():view==='check'?check():view==='pune'?pune():view==='privacy'?privacy():view==='practice'?practice():view==='guide'?parentGuide():view==='notfound'?notFound():view==='toys'?toys():home();
+function render(){
+  if(kid){const sv=ls.get('ct_kid');if(sv&&sv.id===kid.id&&sv.grade!==(kid.grade||''))ls.set('ct_kid',Object.assign({},sv,{grade:kid.grade||''}))}
+  document.body.classList.toggle('nozone',!zoneOpen());setTitle();
+  if(ZONEV.indexOf(view)>=0){if(!kid&&!triedAuto&&ls.get('ct_kid'))restoreKid();
+    if(restoring||!zoneOpen()){unmountWorld();unmountToys();if(window.funMount)funMount('');applyLang();app.innerHTML=restoring?'<p class="muted center" role="status">Loading\u2026</p>':zoneClosed();return}}
+  if(view==='lesson'&&!kid&&!triedAuto&&ls.get('ct_kid'))restoreKid();
+  if((view==='lesson'||lsnPreview)&&!window.lessonPlayerReady){loadScript('mod-lesson.js').then(render).catch(()=>toast('Could not load the lesson. Check the internet.',true));app.innerHTML='<p class="muted center" role="status">Loading\u2026</p>';return}
+  if(window.funReset&&FUNV.indexOf(view)<0)funReset();if(window.funMount&&view!=='island')funMount(view);if((FUNV.indexOf(view)>=0||view==='world'||view==='kids')&&!window.funReady&&!document.getElementById('fjs')){const f=document.createElement('script');f.id='fjs';f.src='mod-fun.js';f.onload=()=>{if(FUNV.indexOf(view)>=0)render();else funSlots()};f.onerror=()=>document.getElementById('fjs').remove();document.head.appendChild(f)}if(FUNV.indexOf(view)>=0&&!window.funReady){app.innerHTML='<p class="muted center" role="status">Loading\u2026</p>';return}if(view!=='world')unmountWorld();if(view!=='toys')unmountToys();applyLang();if(view==='teacher'&&!window.teacherReady){if(!document.getElementById('tjs')){const t=document.createElement('script');t.id='tjs';t.src='mod-teacher.js';t.onload=render;t.onerror=()=>{app.innerHTML='<section class="card"><p>Could not load the teacher area. Check the internet and try again.</p></section>';document.getElementById('tjs').remove()};document.head.appendChild(t)}app.innerHTML='<p class="muted center" role="status">Loading\u2026</p>';return}
+  const NEED=MODS[view]?[view]:['teacher','kids','world','practice','boss','duel','challenge'].indexOf(view)>=0?Object.keys(MODS):[];if(!needMods(NEED)){app.innerHTML='<p class="muted center" role="status">Loading\u2026</p>';return}app.innerHTML=FUNV.indexOf(view)>=0?funView(view):view==='science'?sciencePage():view==='assignedlesson'?assignedLessonPage():view==='lesson'?lessonPage():view==='parent'?parentPage():view==='camps'?campsPage():view==='kids'?kids():view==='teacher'?teacher():MODS[view]?modPage():view==='programmes'?programmes():view==='about'?about():view==='learn'?learn():view==='faq'?faq():view==='book'?book():view==='world'?world():view==='check'?check():view==='pune'?pune():view==='privacy'?privacy():view==='practice'?practice():view==='guide'?parentGuide():view==='notfound'?notFound():view==='toys'?toys():home();
   if(LANG!=='en'&&['home','programmes','about','teacher','faq','book','check','privacy','guide'].indexOf(view)<0)app.insertAdjacentHTML('afterbegin',`<p class="langnote" lang="${LANG}">${LANG==='mr'?'हे पान सध्या इंग्रजीत आहे.':'यह पेज अभी अंग्रेज़ी में है।'}</p>`);
-  kidLang();if(view==='world')mountWorld();if(window.funMount)funMount(view);if(view==='toys')mountToys();const nv=['phonics','maths','kids','bhasha','grammar','pune','mgram','hgram','toys','practice','mine','buddy','island','boss','duel','events','read','challenge','invite','science'].indexOf(view)>=0?'learn':view;document.querySelectorAll('.top nav a').forEach(a=>{if(a.getAttribute('href')==='#'+nv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
-function route(){qz=null;if((location.hash||'').slice(1)!=='parent')pv=null;const hv=(location.hash||'').slice(1);if(tdata&&['kids','world','buddy','island','boss','duel','events','read','challenge','invite','pune','toys','practice','check','science','assignedlesson'].indexOf(hv)>=0){tpin='';tdata=null;tsel=null;tcls=null;gTok=null}setTimeout(gcCount,0);const h=(location.hash||'').slice(1);view=['home','kids','teacher','phonics','maths','programmes','about','learn','faq','book','bhasha','grammar','world','check','pune','privacy','mgram','hgram','toys','practice','guide','mine','parent','camps','buddy','island','boss','duel','events','read','challenge','invite','science','assignedlesson'].indexOf(h)>=0?h:(h?'notfound':'home');if(MODS[view]){cm=view;if(ps&&ps.mod!==cm)ps=null}msg='';buf='';pick=null;armed=null;render()}
+  kidLang();if(window.lessonMount)lessonMount();if(view==='world')mountWorld();if(window.funMount)funMount(view);if(view==='toys')mountToys();const nv=['phonics','maths','kids','bhasha','grammar','pune','mgram','hgram','toys','practice','mine','buddy','island','boss','duel','events','read','challenge','invite','science'].indexOf(view)>=0?'learn':view;document.querySelectorAll('.top nav a').forEach(a=>{if(a.getAttribute('href')==='#'+nv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function route(){qz=null;if((location.hash||'').slice(1)!=='parent')pv=null;const hv=(location.hash||'').slice(1);if(tdata&&['kids','world','buddy','island','boss','duel','events','read','challenge','invite','pune','toys','practice','check','science','assignedlesson','lesson'].indexOf(hv)>=0){tpin='';tdata=null;tsel=null;tcls=null;gTok=null}setTimeout(gcCount,0);const h=(location.hash||'').slice(1);view=['home','kids','teacher','phonics','maths','programmes','about','learn','faq','book','bhasha','grammar','world','check','pune','privacy','mgram','hgram','toys','practice','guide','mine','parent','camps','buddy','island','boss','duel','events','read','lesson','challenge','invite','science','assignedlesson'].indexOf(h)>=0?h:(h?'notfound':'home');if(MODS[view]){cm=view;if(ps&&ps.mod!==cm)ps=null}msg='';buf='';pick=null;armed=null;render()}
 window.addEventListener('hashchange',route);route();
 
 /* ====== page not found, and an offline notice ====== */
@@ -1482,7 +1515,7 @@ function netBanner(){let el=document.getElementById('offline');if(navigator.onLi
 window.addEventListener('online',netBanner);window.addEventListener('offline',netBanner);setTimeout(netBanner,500);
 
 /* ====== Marathi / Hindi for the children's screens (buttons and labels) ====== */
-const KI18N={"Kids' Zone": ["किड्स झोन", "किड्स ज़ोन"], "Kids’ Zone": ["किड्स झोन", "किड्स ज़ोन"], "Type your first name, then your secret PIN.": ["आधी तुझं पहिलं नाव, मग गुप्त PIN टाइप कर.", "पहले अपना पहला नाम, फिर गुप्त PIN टाइप करो।"], "My first name": ["माझं पहिलं नाव", "मेरा पहला नाम"], "Next": ["पुढे", "आगे"], "Don’t have a PIN yet? Ask Chetana ma’am.": ["अजून PIN नाही? चेतना मॅडमना विचार.", "अभी PIN नहीं है? चेतना मैडम से पूछो।"], "Enter your 4-digit PIN": ["तुझा ४ अंकी PIN टाक", "अपना 4 अंकों का PIN डालो"], "stars earned": ["मिळालेले तारे", "मिले सितारे"], "days in a row": ["सलग दिवस", "लगातार दिन"], "day in a row": ["सलग दिवस", "लगातार दिन"], "teach-back missions": ["शिकवा-मिशन", "सिखाओ-मिशन"], "Today's missions": ["आजचे मिशन", "आज के मिशन"], "Play": ["खेळ", "खेलो"], "My tricky ones": ["माझे अवघड प्रश्न", "मेरे कठिन सवाल"], "Yes!": ["बरोबर!", "सही!"], "Not yet. The answer is:": ["अजून नाही. उत्तर आहे:", "अभी नहीं। जवाब है:"], "Got it": ["समजलं", "समझ गया"], "Stop": ["थांब", "रुको"], "Hear it": ["ऐक", "सुनो"], "Chapter badge earned!": ["धड्याचा बॅज मिळाला!", "पाठ का बैज मिला!"], "Set passed!": ["सेट पूर्ण!", "सेट पास!"], "Good try!": ["छान प्रयत्न!", "अच्छी कोशिश!"], "Next set": ["पुढचा सेट", "अगला सेट"], "Play this set again": ["हा सेट पुन्हा खेळ", "यह सेट फिर खेलो"], "Back to chapter": ["धड्याकडे परत", "पाठ पर वापस"], "All chapters": ["सर्व धडे", "सभी पाठ"], "Start": ["सुरू कर", "शुरू करो"], "Continue": ["पुढे चालू", "जारी रखो"], "Play again": ["पुन्हा खेळ", "फिर खेलो"], "Next chapter": ["पुढचा धडा", "अगला पाठ"], "Back": ["मागे", "पीछे"], "Kids' self study": ["स्वयं-अभ्यास", "सेल्फ़-स्टडी"], "Tap the tiles below": ["खालच्या फरशा दाब", "नीचे की टाइलें दबाओ"], "Check": ["तपास", "जाँचो"], "Explorer": ["शोधक", "खोजी"], "Pick your name to save your stars": ["तारे जतन करण्यासाठी तुझं नाव निवड", "सितारे सहेजने के लिए अपना नाम चुनो"], "Drag to spin the map · Tap an island to play": ["नकाशा फिरवण्यासाठी ओढ · खेळण्यासाठी बेटावर टॅप कर", "नक्शा घुमाने के लिए खींचो · खेलने के लिए द्वीप पर टैप करो"], "Islands": ["बेटं", "द्वीप"], "Practice": ["सराव", "अभ्यास"], "🌙 Tonight’s 10 minutes": ["🌙 आजची १० मिनिटं", "🌙 आज के 10 मिनट"], "🔁 My mistakes": ["🔁 माझ्या चुका", "🔁 मेरी गलतियाँ"], "🧩 Mixed revision test": ["🧩 मिश्र उजळणी चाचणी", "🧩 मिली-जुली दोहराई जाँच"], "🗺️ This week’s quest": ["🗺️ या आठवड्याचं मिशन", "🗺️ इस हफ़्ते का मिशन"], "Fix your mistakes": ["तुझ्या चुका दुरुस्त कर", "अपनी गलतियाँ सुधारो"], "Brilliant!": ["अप्रतिम!", "शानदार!"], "Good effort!": ["छान प्रयत्न!", "अच्छी कोशिश!"], "Done": ["झालं", "हो गया"], "I don’t know yet": ["अजून माहीत नाही", "अभी नहीं पता"], "Let’s go!": ["चला!", "चलो!"], "Back to map": ["नकाशाकडे परत", "नक्शे पर वापस"], "Did you know?": ["माहीत आहे का?", "क्या तुम जानते हो?"], "My Pune passport": ["माझा पुणे पासपोर्ट", "मेरा पुणे पासपोर्ट"], "Ask me a question": ["मला प्रश्न विचार", "मुझसे सवाल पूछो"], "Next question": ["पुढचा प्रश्न", "अगला सवाल"], "3D toys": ["3D खेळणी", "3D खिलौने"], "Which word fits?": ["कोणता शब्द बसतो?", "कौन-सा शब्द सही है?"], "Which tense (काळ)?": ["कोणता काळ?", "कौन-सा काल?"], "Learning library": ["अभ्यास साहित्य", "पढ़ाई सामग्री"], "Brilliant": ["अप्रतिम", "शानदार"], "Not quite.": ["थोडक्यात चुकलं.", "थोड़ा-सा गलत।"]};
+const KI18N={"Kids Login": ["किड्स लॉगिन", "किड्स लॉगिन"], "Kids' Zone": ["किड्स झोन", "किड्स ज़ोन"], "Kids’ Zone": ["किड्स झोन", "किड्स ज़ोन"], "Type your first name, then your secret PIN.": ["आधी तुझं पहिलं नाव, मग गुप्त PIN टाइप कर.", "पहले अपना पहला नाम, फिर गुप्त PIN टाइप करो।"], "My first name": ["माझं पहिलं नाव", "मेरा पहला नाम"], "Next": ["पुढे", "आगे"], "Don’t have a PIN yet? Ask Chetana ma’am.": ["अजून PIN नाही? चेतना मॅडमना विचार.", "अभी PIN नहीं है? चेतना मैडम से पूछो।"], "Enter your 4-digit PIN": ["तुझा ४ अंकी PIN टाक", "अपना 4 अंकों का PIN डालो"], "stars earned": ["मिळालेले तारे", "मिले सितारे"], "days in a row": ["सलग दिवस", "लगातार दिन"], "day in a row": ["सलग दिवस", "लगातार दिन"], "teach-back missions": ["शिकवा-मिशन", "सिखाओ-मिशन"], "Today's missions": ["आजचे मिशन", "आज के मिशन"], "Play": ["खेळ", "खेलो"], "My tricky ones": ["माझे अवघड प्रश्न", "मेरे कठिन सवाल"], "Yes!": ["बरोबर!", "सही!"], "Not yet. The answer is:": ["अजून नाही. उत्तर आहे:", "अभी नहीं। जवाब है:"], "Got it": ["समजलं", "समझ गया"], "Stop": ["थांब", "रुको"], "Hear it": ["ऐक", "सुनो"], "Chapter badge earned!": ["धड्याचा बॅज मिळाला!", "पाठ का बैज मिला!"], "Set passed!": ["सेट पूर्ण!", "सेट पास!"], "Good try!": ["छान प्रयत्न!", "अच्छी कोशिश!"], "Next set": ["पुढचा सेट", "अगला सेट"], "Play this set again": ["हा सेट पुन्हा खेळ", "यह सेट फिर खेलो"], "Back to chapter": ["धड्याकडे परत", "पाठ पर वापस"], "All chapters": ["सर्व धडे", "सभी पाठ"], "Start": ["सुरू कर", "शुरू करो"], "Continue": ["पुढे चालू", "जारी रखो"], "Play again": ["पुन्हा खेळ", "फिर खेलो"], "Next chapter": ["पुढचा धडा", "अगला पाठ"], "Back": ["मागे", "पीछे"], "Kids' self study": ["स्वयं-अभ्यास", "सेल्फ़-स्टडी"], "Tap the tiles below": ["खालच्या फरशा दाब", "नीचे की टाइलें दबाओ"], "Check": ["तपास", "जाँचो"], "Explorer": ["शोधक", "खोजी"], "Pick your name to save your stars": ["तारे जतन करण्यासाठी तुझं नाव निवड", "सितारे सहेजने के लिए अपना नाम चुनो"], "Drag to spin the map · Tap an island to play": ["नकाशा फिरवण्यासाठी ओढ · खेळण्यासाठी बेटावर टॅप कर", "नक्शा घुमाने के लिए खींचो · खेलने के लिए द्वीप पर टैप करो"], "Islands": ["बेटं", "द्वीप"], "Practice": ["सराव", "अभ्यास"], "🌙 Tonight’s 10 minutes": ["🌙 आजची १० मिनिटं", "🌙 आज के 10 मिनट"], "🔁 My mistakes": ["🔁 माझ्या चुका", "🔁 मेरी गलतियाँ"], "🧩 Mixed revision test": ["🧩 मिश्र उजळणी चाचणी", "🧩 मिली-जुली दोहराई जाँच"], "🗺️ This week’s quest": ["🗺️ या आठवड्याचं मिशन", "🗺️ इस हफ़्ते का मिशन"], "Fix your mistakes": ["तुझ्या चुका दुरुस्त कर", "अपनी गलतियाँ सुधारो"], "Brilliant!": ["अप्रतिम!", "शानदार!"], "Good effort!": ["छान प्रयत्न!", "अच्छी कोशिश!"], "Done": ["झालं", "हो गया"], "I don’t know yet": ["अजून माहीत नाही", "अभी नहीं पता"], "Let’s go!": ["चला!", "चलो!"], "Back to map": ["नकाशाकडे परत", "नक्शे पर वापस"], "Did you know?": ["माहीत आहे का?", "क्या तुम जानते हो?"], "My Pune passport": ["माझा पुणे पासपोर्ट", "मेरा पुणे पासपोर्ट"], "Ask me a question": ["मला प्रश्न विचार", "मुझसे सवाल पूछो"], "Next question": ["पुढचा प्रश्न", "अगला सवाल"], "3D toys": ["3D खेळणी", "3D खिलौने"], "Which word fits?": ["कोणता शब्द बसतो?", "कौन-सा शब्द सही है?"], "Which tense (काळ)?": ["कोणता काळ?", "कौन-सा काल?"], "Learning library": ["अभ्यास साहित्य", "पढ़ाई सामग्री"], "Brilliant": ["अप्रतिम", "शानदार"], "Not quite.": ["थोडक्यात चुकलं.", "थोड़ा-सा गलत।"]};
 const KIDV=['kids','world','pune','toys','practice','phonics','maths','bhasha','grammar','mgram','hgram','mine','learn'];
 function kidLang(){if(LANG==='en'||KIDV.indexOf(view)<0)return;const w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT),k=LANG==='mr'?0:1,todo=[];
   while(w.nextNode())todo.push(w.currentNode);

@@ -39,7 +39,7 @@ def test_science_syllabus_has_eight_chapters_and_quizzes():
 def test_science_script_is_cached_for_offline_use():
     sw = read("sw.js")
     assert "'mod-science.js'" in sw
-    assert "ct-v14" in sw
+    assert "ct-v15" in sw
     assert "hindi-kit-data.js" in sw
 
 def test_loaded_science_module_marks_itself_loaded_for_lazy_loader():

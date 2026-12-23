@@ -9,6 +9,7 @@ Live at https://palatshahachetana.github.io
 | `app.js` | The public site: pages, Kids' World, Pune Ride, starting check, practice, 3D toys |
 | `mod-teacher.js` | The teacher console (loaded only when Teacher login is opened) |
 | `mod-science.js` | Grade 4 Science Lab: eight visual chapters, safe activities and quizzes; loaded only when opened. |
+| `lessons/` | Interactive lessons built in code: see `lessons/README.md`. `mod-lesson.js` plays them |
 | `mod-*.js` | Lesson modules (maths, grammar, Marathi/Hindi...), loaded only when opened |
 | `styles.css` | Colours and layout (Chalk & Marigold theme, dark mode) |
 | `config.js` | **Settings:** Google Sheet script URL, optional Google sign-in client ID |
@@ -60,6 +61,10 @@ To turn it off: run `setGoogleSignIn` with `CLIENT_ID = ''` and clear `GOOGLE_CL
 - **Test marks:** on each student's page, with a trend line; included in weekly and monthly reports.
 - **Parent guide:** public page at #guide (English, Marathi, Hindi), printable.
 - Opening any children's area (Kids' Zone, Kids' World, Practice...) locks the teacher console automatically.
+
+## Kids' zone: Grades 1-3 and guests
+Kids' World, its games, Pune Ride and the quick missions are for guests and children in Grades 1 to 3 (read from the student's **Grade** field; blank or KG does not count).
+Older children still use Kids Login for assigned work, progress and the learning library.
 
 ## Chapters: library, assigning, editing
 - Teacher console > **Chapters > Library**: search or filter by subject, class and source (created by you / built-in). Tick chapters and tap **Assign selected**, or tap **Assign** on one row.

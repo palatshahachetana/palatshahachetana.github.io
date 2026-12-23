@@ -212,7 +212,6 @@ Object.assign(acts,{
   tbackup(){const blob=new Blob([JSON.stringify(tdata,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='chetanas-tutoring-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()}
 });
 Object.assign(forms,{
-  kidname(){const n=val('kn');if(!n)return;pick={name:n};buf='';msg='';render()},
   addstudent(){const pin=val('as-pin');if(!/^\d{4}$/.test(pin)){msg='The PIN must be 4 digits.';render();return}
     putStudent({id:newId('s'),name:val('as-name'),grade:val('as-grade'),pin,batch:val('as-batch'),fee:val('as-fee').replace(/\D/g,''),level:0,note:'',mistakes:[],status:'active',start:today(),consent:today()})},
   savestudent(){const s=T('students').find(x=>x.id===tsel),pin=val('es-pin');
@@ -618,12 +617,13 @@ function chCatalog(){const out=[];
   Object.keys(MODS).forEach(k=>{const M=MODS[k];if(k==='mine'||!Array.isArray(M.ch))return;
     M.ch.forEach(c=>out.push(k==='science'?{key:'S:'+c.id,src:'science',title:c.title,subject:'Science',grade:'4',qs:(c.questions||[]).length+(c.activity?1:0),n:c.id}
       :{key:'M:'+k+':'+c.n,src:'built',mod:k,n:c.n,title:c.title,subject:M.name,grade:((c.level||'').match(/\d+/)||[''])[0],sets:c.sets?c.sets.map(x=>x.name):[]}))});
+  lessonList().forEach(l=>out.push({key:'I:'+l.no,src:'int',n:l.no,title:l.title,subject:l.subject,grade:String(l.grade||'')}));
   return out}
 /* every assignment, whichever store it lives in */
 function chAsgAll(){const o=[];
   T('lessonAssignments').forEach(a=>o.push({kind:'lessonAssignments',a,key:'L:'+a.lessonId}));
   T('scienceAssignments').forEach(a=>o.push({kind:'scienceAssignments',a,key:'S:'+a.chapter}));
-  T('assign').forEach(a=>o.push({kind:'assign',a,key:'M:'+a.mod+':'+a.ch}));return o}
+  T('assign').forEach(a=>o.push({kind:'assign',a,key:a.mod==='lesson'?'I:'+a.ch:'M:'+a.mod+':'+a.ch}));return o}
 const chFind=(c,t)=>chAsgAll().find(x=>x.key===c.key&&x.a.target===t&&(x.kind!=='assign'||x.a.set===''||x.a.set==null));
 function chStatus(x,s){const a=x.a,p=s.progress||{};let done=false,tried=false,score='';
   if(x.kind==='lessonAssignments'){const r=p['lesson_'+a.lessonId]||{};done=!!r.done;tried=!!r.attempts;if(r.attempts)score=(r.bestScore||r.score||0)+'/'+(r.total||0)}
@@ -634,30 +634,31 @@ function chStatus(x,s){const a=x.a,p=s.progress||{};let done=false,tried=false,s
 function chRecord(c,target,f,old){const k=tgKind(target),id=tgId(target),base={target,targetName:tgName(target),due:f.due||'',note:f.note||'',assignedOn:(old&&old.assignedOn)||today()};
   if(c.src==='mine')return['lessonAssignments',Object.assign({},old||{},base,{id:old?old.id:newId('la'),lessonId:c.l.id,targetType:k==='s'?'individual':k==='b'?'batch':'class',maxQ:f.maxQ||0})];
   if(c.src==='science')return['scienceAssignments',Object.assign({},old||{},base,{id:'sa_'+k+'_'+id+'_c'+c.n,chapter:c.n})];
-  return['assign',Object.assign({},old||{},base,{id:old?old.id:newId('as'),mod:c.mod,ch:c.n,set:f.set==null?'':f.set})]}
+  return['assign',Object.assign({},old||{},base,{id:old?old.id:newId('as'),mod:c.src==='int'?'lesson':c.mod,ch:c.n,set:f.set==null?'':f.set})]}
 function chPut(kind,o){return S.tPut(tpin,kind,o).then(()=>{tdata[kind]=tdata[kind]||[];const i=tdata[kind].findIndex(x=>x.id===o.id);if(i<0)tdata[kind].push(o);else tdata[kind][i]=o})}
 function chDrop(kind,id){return S.tDel(tpin,kind,id).then(()=>{tdata[kind]=T(kind).filter(x=>x.id!==id)})}
 
-function lessonsView(){if(lm.view==='edit'&&lm.d)return lmEditor();if(lm.view==='preview'&&lm.d)return lmPreviewView();
+function lessonsView(){if(lsnPreview)return `<section class="stack"><div class="row"><h2 class="grow">Teacher preview</h2><button class="btn" data-act="lsnClose">Back to Library</button></div><p class="small muted">This is what the child sees. You can skip ahead; nothing is saved.</p></section><div id="lsn" data-no="${lsnPreview}" data-preview="1"></div>`;if(lm.view==='edit'&&lm.d)return lmEditor();if(lm.view==='preview'&&lm.d)return lmPreviewView();
   const n=chAsgAll().length;
   const nav=`<div class="tabs chnav" role="group" aria-label="Chapters sections">${[['library','Library'],['assignments','Assignments'+(n?' ('+n+')':'')],['create','Create new']].map(([k,l])=>`<button class="btn" data-act="chsub" data-s="${k}" aria-pressed="${CH.sub===k}">${l}</button>`).join('')}</div>`;
   return `<section class="stack">${nav}</section>${CH.sub==='assignments'?chAssignments():CH.sub==='create'?chCreate():chLibrary()}`}
 
-function chVisible(){const q=CH.q.toLowerCase();return chCatalog().filter(c=>(CH.src==='all'||(CH.src==='mine'?c.src==='mine':c.src!=='mine'))&&(!CH.subj||c.subject===CH.subj)&&(!CH.grade||c.grade===CH.grade)&&(!q||(c.title+' '+c.subject).toLowerCase().indexOf(q)>=0))}
+function chVisible(){const q=CH.q.toLowerCase();return chCatalog().filter(c=>(CH.src==='all'||(CH.src==='mine'?c.src==='mine':CH.src==='int'?c.src==='int':c.src!=='mine'&&c.src!=='int'))&&(!CH.subj||c.subject===CH.subj)&&(!CH.grade||c.grade===CH.grade)&&(!q||(c.title+' '+c.subject).toLowerCase().indexOf(q)>=0))}
 const chBar=()=>`<span class="grow" aria-live="polite"><b>${CH.sel.length}</b> selected</span><button class="btn" data-act="chall">Select all shown</button><button class="btn" data-act="chnone" ${CH.sel.length?'':'disabled'}>Clear</button><button class="btn go" data-act="chasg" ${CH.sel.length?'':'disabled'}>Assign selected…</button>`;
 function chRows(){const by={};chAsgAll().forEach(x=>(by[x.key]=by[x.key]||[]).push(x));const list=chVisible();
   return list.map(c=>{const as=by[c.key]||[],locked=c.src==='mine'&&c.draft,tags=as.slice(0,5).map(x=>`<span class="pill">${tgTag(x.a.target)}: ${esc(tgName(x.a.target))}</span>`).join('')+(as.length>5?`<span class="pill">+${as.length-5} more</span>`:'');
     return `<div class="item chrow"><input type="checkbox" data-ch="sel" value="${esc(c.key)}" ${CH.sel.indexOf(c.key)>=0?'checked':''} ${locked?'disabled':''} aria-label="Select ${esc(c.title)}">
-    <div class="grow"><b>${esc(c.title)}</b> <span class="pill">${esc(c.subject)}</span>${c.grade?` <span class="pill">Grade ${esc(c.grade)}</span>`:''} <span class="pill ${locked?'':'ok'}">${c.src==='mine'?(locked?'Draft':'Published'):'Built-in'}</span>
-     <div class="small muted">${c.src==='mine'?c.qs+' questions':c.src==='science'?'Interactive Science Lab chapter · '+c.qs+' questions':(c.sets&&c.sets.length?c.sets.length+' practice sets':'Practice chapter')}${locked?' · publish it to assign':''}${c.src==='mine'&&c.l.by?' · '+esc(c.l.by):''}</div>
+    <div class="grow"><b>${esc(c.title)}</b> <span class="pill">${esc(c.subject)}</span>${c.grade?` <span class="pill">Grade ${esc(c.grade)}</span>`:''} <span class="pill ${locked?'':'ok'}">${c.src==='mine'?(locked?'Draft':'Published'):c.src==='int'?'Interactive':'Built-in'}</span>
+     <div class="small muted">${c.src==='mine'?c.qs+' questions':c.src==='int'?'Interactive lesson':c.src==='science'?'Interactive Science Lab chapter · '+c.qs+' questions':(c.sets&&c.sets.length?c.sets.length+' practice sets':'Practice chapter')}${locked?' · publish it to assign':''}${c.src==='mine'&&c.l.by?' · '+esc(c.l.by):''}</div>
      ${tags?`<div class="chtags">${tags}</div>`:'<div class="small muted">Not assigned yet</div>'}</div>
     ${c.src==='mine'?`<button class="btn" data-act="lmPreview" data-id="${esc(c.l.id)}">Preview</button>${canEditLesson(c.l)?`<button class="btn" data-act="lmedit" data-id="${esc(c.l.id)}">Edit</button>`:''}`:''}
+    ${c.src==='int'?`<button class="btn" data-act="lsnPreview" data-no="${c.n}">Preview</button>`:''}
     ${locked?'':`<button class="btn go" data-act="chasg" data-k="${esc(c.key)}">Assign</button>`}</div>`}).join('')||'<p class="muted">No chapters match these filters.</p>'}
 function chLibrary(){if(CH.asg)return chAssignPanel();
   const all=chCatalog(),subjects=[...new Set(all.map(c=>c.subject))].sort(),grades=[...new Set(all.map(c=>c.grade).filter(Boolean))].sort((a,b)=>a-b);
   return `<section class="card stack"><p class="small muted">Every chapter in one place: the ones you created and the built-in subject chapters. Tick as many as you like, then assign them together to a class, a batch or individual children.</p>
   <div class="row chfilters"><label class="grow">Search<input type="search" data-ch="q" value="${esc(CH.q)}" placeholder="Chapter or subject"></label>
-   <label>Show<select data-ch="src">${[['all','Everything'],['mine','Created by me'],['built','Built-in']].map(([v,l])=>`<option value="${v}" ${CH.src===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label>Show<select data-ch="src">${[['all','Everything'],['mine','Created by me'],['int','Interactive lessons'],['built','Built-in']].map(([v,l])=>`<option value="${v}" ${CH.src===v?'selected':''}>${l}</option>`).join('')}</select></label>
    <label>Subject<select data-ch="subj"><option value="">All</option>${subjects.map(x=>`<option ${CH.subj===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
    <label>Class<select data-ch="grade"><option value="">All</option>${grades.map(g=>`<option value="${esc(g)}" ${CH.grade===g?'selected':''}>Grade ${esc(g)}</option>`).join('')}</select></label></div>
   <div class="row chbar" id="chbar">${chBar()}</div><div id="chlist">${chRows()}</div></section>`}
@@ -711,6 +712,8 @@ function chCreate(){const f=lm.form;
 
 Object.assign(acts,{
   chsub(d){CH.sub=d.s;CH.asg=null;CH.edit=null;armed=null;lm.view='list';lm.d=null;render()},
+  lsnPreview(d){lsnPreview=+d.no;if(window.lessonReset)lessonReset();render();window.scrollTo(0,0)},
+  lsnClose(){lsnPreview=0;if(window.lessonReset)lessonReset();render()},
   chall(){chVisible().forEach(c=>{if(!(c.src==='mine'&&c.draft)&&CH.sel.indexOf(c.key)<0)CH.sel.push(c.key)});render()},
   chnone(){CH.sel=[];render()},
   chasg(d){const keys=d.k?[d.k]:CH.sel.slice();if(!keys.length)return;CH.asg={keys};render();window.scrollTo(0,0)},

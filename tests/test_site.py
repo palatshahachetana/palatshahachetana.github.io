@@ -79,6 +79,7 @@ CHECK_JS = """(()=>{
   if(q.kind==='build'){const t=q.tiles.slice();for(const x of q.target){const i=t.indexOf(x);if(i<0){bad.push(where+': tile missing');break}t.splice(i,1)}}
  };
  for(const m of Object.keys(MODS))for(const c of MODS[m].ch){
+  if(!c.make&&!c.sets){c.questions.forEach(q=>{if(q.options[q.answer]==null||new Set(q.options).size!==q.options.length)bad.push(m+' ch'+c.id+': bad answer')});continue}
   if(c.sets)c.sets.forEach((st,i)=>{for(let r=0;r<60;r++)st.make().forEach(q=>ok(q,m+' ch'+c.n+' set'+(i+1)))});
   else for(let r=0;r<60;r++)c.make().forEach(q=>ok(q,m+' ch'+c.n))}
  for(const k of Object.keys(PGAMES)){if(PGAMES[k].jam)continue;for(let r=0;r<300;r++){const q=PGAMES[k].make();

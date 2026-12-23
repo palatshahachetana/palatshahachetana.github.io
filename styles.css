@@ -392,3 +392,7 @@ details.card h4{margin:14px 0 4px;font-size:15px;color:var(--accent)}details.car
 .chfilters label{min-width:130px}.chbar{align-items:center;position:sticky;top:0;z-index:2;background:var(--card);padding:8px 0;border-bottom:1px solid var(--line)}
 .chpanel{border:2px solid var(--gold)}.chedit{border-top:1px solid var(--line);padding-top:10px}.chasg details{margin-top:4px}
 .ckband input[name=ct]{width:auto}
+/* Grade 4 and up: no links into the Kids' zone */
+.nozone a[href="#world"],.nozone a[href="#pune"],.nozone a.lib[href="#kids"],.nozone .foot a[href="#kids"]{display:none!important}
+.lp-card{min-height:88px}
+.lp-match{grid-template-columns:1fr 1fr}

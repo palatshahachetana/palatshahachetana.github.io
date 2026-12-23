@@ -28,7 +28,7 @@ def test_not_found_and_offline(page):
 def test_kids_screens_in_marathi(page):
     page.go("home"); page.click("[data-act=lang][data-l=mr]")
     page.go("kids", 600)
-    assert "किड्स झोन" in page.locator("h1").first.inner_text()
+    assert "किड्स लॉगिन" in page.locator("h1").first.inner_text()
     page.go("maths", 600)
     page.click('[data-act=phstart][data-n="1"]'); page.click('[data-act=phset][data-s="0"]')
     assert "थांब" in page.locator("#app").inner_text()
