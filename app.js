@@ -75,7 +75,7 @@ let lsnNo=0,lsnPreview=0;
 function lessonPage(){
   if(!kid)return `<section class="card stack"><h1>Kids login required</h1><a class="btn go" href="#kids">Kids Login</a></section>`;
   if(!lessonMeta(lsnNo)||!(kid.assign||[]).some(a=>a.mod==='lesson'&&+a.ch===lsnNo))return `<section class="card stack"><p>Open your lesson from My Learning.</p><a class="btn" href="#kids">My Learning</a></section>`;
-  return `<div class="row"><a class="btn ghost" href="#kids">← My Learning</a></div><div id="lsn" data-no="${lsnNo}"></div>`}
+  return `<div class="row"><a class="btn" href="#kids">🏠 My lessons</a></div><div id="lsn" data-no="${lsnNo}"></div>`}
 
 /* ====== Kids' zone: guests and Grades 1-3 only ====== */
 const ZONEV=['world','pune','buddy','island','boss','duel','events','read'];
@@ -243,12 +243,12 @@ function kids(){
   <button class="btn go big">Next</button><p class="small muted">Don’t have a PIN yet? Ask Chetana ma’am.</p></form></section>`}
 
 function kidHome(){const st=streak(kid),tr=tricky(kid),zone=zoneOpen(),sci=kid.scienceEnabled,work=(kid.assign||[]).length||(kid.lessonAssignments||[]).length||sci;return `${zone?`<div id="funslot" data-k="mini">${window.buddyMini?buddyMini():''}</div>`:''}${examCard(kid.exams,true)}
-<section class="stack"><h1>Hi ${esc(kid.name)}!</h1>
+<section class="stack"><h1>Hi ${esc(kid.name)}!</h1>${zone?kidAssigned():''}
 <div class="grid"><div class="card center"><div class="stat">★ ${kid.stars||0}</div><div class="muted small">stars earned</div></div>
 <div class="card center"><div class="stat">${st}</div><div class="muted small">day${st===1?'':'s'} in a row</div></div>
 ${zone?`<div class="card center"><div class="stat">${kid.teach||0}</div><div class="muted small">teach-back missions</div></div>`:''}</div>
 ${kid.note?`<div class="card"><b>From Chetana ma'am:</b> ${esc(kid.note)}</div>`:''}</section>
-${kidAssigned()}${kidLearningAssignments()}${kid.scienceEnabled?`<a class="sci-kid-link" href="#science"><span>🔬</span><b>Science Lab</b><small>Open your assigned Grade 4 chapters →</small></a>`:''}${!zone&&!work?'<section class="card stack"><h2>Nothing assigned yet</h2><p class="muted">New chapters from Chetana ma’am will appear here.</p><a class="btn" href="#learn">Learning library</a></section>':''}${tonight()}
+${zone?'':kidAssigned()}${kidLearningAssignments()}${kid.scienceEnabled?`<a class="sci-kid-link" href="#science"><span>🔬</span><b>Science Lab</b><small>Open your assigned Grade 4 chapters →</small></a>`:''}${!zone&&!work?'<section class="card stack"><h2>Nothing assigned yet</h2><p class="muted">New chapters from Chetana ma’am will appear here.</p><a class="btn" href="#learn">Learning library</a></section>':''}${tonight()}
 ${zone?`<section class="stack"><h2>Today's missions</h2><div class="grid">
 ${GK.map(k=>{const s=stat(kid,k);return `<div class="card stack"><h3>${G[k].name}</h3><p class="muted small">${G[k].sub}</p>
 <div class="bar" role="img" aria-label="${s.m} of ${s.total} mastered"><i style="width:${s.m/s.total*100}%"></i></div><p class="small muted">${s.m} of ${s.total} mastered</p>
@@ -1168,7 +1168,8 @@ function asgDone(a,prog){if(a.mod==='lesson')return !!((prog||{})['il'+a.ch]||{}
   if(a.set!==''&&a.set!=null)return((prog||{})[k]||{}).b>=7;const c=(M.ch||[]).find(c=>c.n==a.ch);return c?chState(prog||{},a.mod,c).done:false}
 function asgLabel(a){if(a.mod==='lesson'){const l=lessonMeta(a.ch);return l?`${l.subject}: ${l.title}`:'Lesson'}const M=MODS[a.mod],c=M&&M.ch&&M.ch.find(c=>c.n==a.ch);return `${M?M.name:a.mod}: ${c?c.title:'Chapter '+a.ch}${a.set!==''&&a.set!=null&&c&&c.sets?' – '+c.sets[a.set].name:''}`}
 function kidAssigned(){const l=(kid&&kid.assign)||[];if(!l.length)return '';const t=today();
-  return `<section class="card stack"><h2>📌 From Chetana ma’am</h2>${l.map(a=>{const ok=asgDone(a,kid.progress);return `<a class="tn${ok?' done':''}" href="#${a.mod}" data-act="${a.mod==='lesson'?'lsnOpen':'asggo'}" data-m="${a.mod}" data-n="${a.ch}"><span aria-hidden="true">${ok?'✅':a.due&&a.due<t?'⏰':'📘'}</span><span class="grow"><b>${esc(asgLabel(a))}</b><small>${ok?'Done!':a.due?'By '+prettyShort(a.due):''}${a.note?(ok||a.due?' · ':'')+esc(a.note):''}</small></span></a>`}).join('')}</section>`}
+  const IC={Maths:'🔢',Science:'🔬',History:'🏰',Hindi:'अ'};
+  return `<section class="card stack"><h2>📌 From Chetana ma’am</h2>${l.map(a=>{const ok=asgDone(a,kid.progress);if(a.mod==='lesson'){const m=lessonMeta(a.ch)||{};return `<a class="lp-kid" href="#lesson" data-act="lsnOpen" data-n="${a.ch}"><span class="ic" aria-hidden="true">${IC[m.subject]||'📘'}</span><span><b>${esc(m.title||'Lesson')}</b><br><small>${ok?'⭐ Done! Play again':esc(a.note||'Tap to start')}</small></span><span class="go" aria-hidden="true">▶</span></a>`}return `<a class="tn${ok?' done':''}" href="#${a.mod}" data-act="${a.mod==='lesson'?'lsnOpen':'asggo'}" data-m="${a.mod}" data-n="${a.ch}"><span aria-hidden="true">${ok?'✅':a.due&&a.due<t?'⏰':'📘'}</span><span class="grow"><b>${esc(asgLabel(a))}</b><small>${ok?'Done!':a.due?'By '+prettyShort(a.due):''}${a.note?(ok||a.due?' · ':'')+esc(a.note):''}</small></span></a>`}).join('')}</section>`}
 const LM_LANGS={en:'English',mr:'मराठी (Marathi)',hi:'हिंदी (Hindi)'};
 function lmCheck(d){const errs=[];if(!d.title)errs.push('Add a title.');const qs=d.questions||[];if(qs.length<3)errs.push(`Add at least 3 questions (now ${qs.length}).`);
   qs.forEach((q,i)=>{const n=i+1;if(!String(q.question||'').trim())errs.push(`Q${n}: question is empty.`);
@@ -1504,7 +1505,8 @@ function scienceVisual(c){
 
 function render(){
   if(kid){const sv=ls.get('ct_kid');if(sv&&sv.id===kid.id&&sv.grade!==(kid.grade||''))ls.set('ct_kid',Object.assign({},sv,{grade:kid.grade||''}))}
-  document.body.classList.toggle('nozone',!zoneOpen());setTitle();
+  document.body.classList.toggle('nozone',!zoneOpen());document.body.classList.toggle('in-lesson',view==='lesson'&&!!kid);setTitle();
+  if(view!=='lesson'&&!lsnPreview&&window.lessonQuiet)lessonQuiet();
   if(ZONEV.indexOf(view)>=0){if(!kid&&!triedAuto&&ls.get('ct_kid'))restoreKid();
     if(restoring||!zoneOpen()){unmountWorld();unmountToys();if(window.funMount)funMount('');applyLang();app.innerHTML=restoring?'<p class="muted center" role="status">Loading\u2026</p>':zoneClosed();return}}
   if(view==='lesson'&&!kid&&!triedAuto&&ls.get('ct_kid'))restoreKid();

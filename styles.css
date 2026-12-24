@@ -403,3 +403,42 @@ details.card h4{margin:14px 0 4px;font-size:15px;color:var(--accent)}details.car
 .lp-frame{display:grid;grid-template-columns:repeat(5,52px);gap:6px;justify-content:center}
 .lp-frame button{height:52px;border:2px solid currentColor;border-radius:8px;background:transparent;color:inherit;font-size:1.4rem}
 .lp-clock{display:block;width:100%;max-width:220px;margin:0 auto}
+.chrow .chbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (max-width:640px){.chrow .chbtns{flex-basis:100%;padding-left:36px}}
+/* lessons for 5 to 8 year olds: one idea per screen, big pictures, big buttons */
+body.in-lesson .top nav,body.in-lesson .top .langs,body.in-lesson .foot{display:none}
+.lp h2{font-size:1.5rem;text-align:center;margin:0}
+.lp .opts .btn{min-height:72px;font-size:1.5rem}
+.lp .opts .btn.lp-no{opacity:.35}
+.lp-pic{font-size:5.5rem;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.lp-say{font-size:1.55rem;line-height:1.45;text-align:center;margin:0}
+.lp-tools{display:flex;gap:8px;justify-content:center}
+.lp-round{font-size:1.5rem;min-width:64px;min-height:56px}
+.lp-nav{display:flex;gap:12px;align-items:center}
+.lp-nav .btn{font-size:1.4rem;min-height:64px;flex:1}
+.lp-nav .btn:first-child{flex:0 0 76px}
+.lp-nav .btn.ready{animation:lpPulse 1.2s ease-in-out 3}
+.lp-pad{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center}
+.lp-pad .btn{min-height:60px;font-size:1.6rem}
+.lp-ans{font-size:2.6rem;text-align:center;font-weight:800;min-height:1.3em;border-bottom:4px solid #E8A91A;width:140px;margin:0 auto}
+.lp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:10px}
+.lp-grid .btn{min-height:72px;font-size:2rem;padding:4px;overflow-wrap:anywhere}
+.lp-bubble{border-radius:999px}
+.lp-shake{animation:lpShake .35s}
+.lp-canvas{display:block;margin:0 auto;width:min(100%,300px);aspect-ratio:1;touch-action:none;background:#fff;border:3px dashed #E8A91A;border-radius:18px}
+.lp-party{font-size:3rem;text-align:center;animation:lpPop .6s ease-out}
+.lp-kid{display:flex;gap:14px;align-items:center;text-align:left;min-height:84px;padding:12px 16px;border:3px solid #E8A91A;border-radius:18px;text-decoration:none;color:inherit;font-size:1.2rem}
+.lp-kid .ic{font-size:2.6rem}
+.lp-kid .go{margin-left:auto;font-size:1.8rem}
+@keyframes lpPulse{50%{transform:scale(1.05)}}
+@keyframes lpShake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes lpPop{0%{transform:scale(.2)}70%{transform:scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.lp *{animation:none!important}}
+/* lesson screens stay compact, and Next is always on screen */
+.lp.stack{gap:8px}
+.lp h1{font-size:1.2rem;margin:0}
+.lp-round{min-height:46px;font-size:1.3rem;padding:4px}
+.lp-pad .btn{min-height:48px}
+.lp-ans{font-size:2.2rem}
+.lp-canvas{width:min(100%,300px,32vh)}
+.lp-nav.stick{position:sticky;bottom:0;z-index:3;padding:10px 0;background:linear-gradient(transparent,var(--bg) 30%)}

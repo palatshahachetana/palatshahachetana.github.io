@@ -638,7 +638,7 @@ function chRecord(c,target,f,old){const k=tgKind(target),id=tgId(target),base={t
 function chPut(kind,o){return S.tPut(tpin,kind,o).then(()=>{tdata[kind]=tdata[kind]||[];const i=tdata[kind].findIndex(x=>x.id===o.id);if(i<0)tdata[kind].push(o);else tdata[kind][i]=o})}
 function chDrop(kind,id){return S.tDel(tpin,kind,id).then(()=>{tdata[kind]=T(kind).filter(x=>x.id!==id)})}
 
-function lessonsView(){if(lsnPreview)return `<section class="stack"><div class="row"><h2 class="grow">Teacher preview</h2><button class="btn" data-act="lsnClose">Back to Library</button></div><p class="small muted">This is what the child sees. You can skip ahead; nothing is saved.</p></section><div id="lsn" data-no="${lsnPreview}" data-preview="1"></div>`;if(lm.view==='edit'&&lm.d)return lmEditor();if(lm.view==='preview'&&lm.d)return lmPreviewView();
+function lessonsView(){if(lsnPreview)return `<section class="stack"><div class="row"><h2 class="grow">Teacher preview</h2><button class="btn go" data-act="chasg" data-k="I:${lsnPreview}">Assign</button><button class="btn" data-act="lsnClose">Back to Library</button></div><p class="small muted">This is what the child sees. You can skip ahead; nothing is saved.</p></section><div id="lsn" data-no="${lsnPreview}" data-preview="1"></div>`;if(lm.view==='edit'&&lm.d)return lmEditor();if(lm.view==='preview'&&lm.d)return lmPreviewView();
   const n=chAsgAll().length;
   const nav=`<div class="tabs chnav" role="group" aria-label="Chapters sections">${[['library','Library'],['assignments','Assignments'+(n?' ('+n+')':'')],['create','Create new']].map(([k,l])=>`<button class="btn" data-act="chsub" data-s="${k}" aria-pressed="${CH.sub===k}">${l}</button>`).join('')}</div>`;
   return `<section class="stack">${nav}</section>${CH.sub==='assignments'?chAssignments():CH.sub==='create'?chCreate():chLibrary()}`}
@@ -651,9 +651,8 @@ function chRows(){const by={};chAsgAll().forEach(x=>(by[x.key]=by[x.key]||[]).pu
     <div class="grow"><b>${esc(c.title)}</b> <span class="pill">${esc(c.subject)}</span>${c.grade?` <span class="pill">Grade ${esc(c.grade)}</span>`:''} <span class="pill ${locked?'':'ok'}">${c.src==='mine'?(locked?'Draft':'Published'):c.src==='int'?'Interactive':'Built-in'}</span>
      <div class="small muted">${c.src==='mine'?c.qs+' questions':c.src==='int'?'Interactive lesson':c.src==='science'?'Interactive Science Lab chapter · '+c.qs+' questions':(c.sets&&c.sets.length?c.sets.length+' practice sets':'Practice chapter')}${locked?' · publish it to assign':''}${c.src==='mine'&&c.l.by?' · '+esc(c.l.by):''}</div>
      ${tags?`<div class="chtags">${tags}</div>`:'<div class="small muted">Not assigned yet</div>'}</div>
-    ${c.src==='mine'?`<button class="btn" data-act="lmPreview" data-id="${esc(c.l.id)}">Preview</button>${canEditLesson(c.l)?`<button class="btn" data-act="lmedit" data-id="${esc(c.l.id)}">Edit</button>`:''}`:''}
-    ${c.src==='int'?`<button class="btn" data-act="lsnPreview" data-no="${c.n}">Preview</button>`:''}
-    ${locked?'':`<button class="btn go" data-act="chasg" data-k="${esc(c.key)}">Assign</button>`}</div>`}).join('')||'<p class="muted">No chapters match these filters.</p>'}
+    <div class="chbtns">${locked?(canEditLesson(c.l)?`<button class="btn go" data-act="chpub" data-id="${esc(c.l.id)}">Publish &amp; assign</button>`:'<span class="small muted">Its author must publish it first</span>'):`<button class="btn go" data-act="chasg" data-k="${esc(c.key)}">Assign</button>`}
+    ${c.src==='int'?`<button class="btn" data-act="lsnPreview" data-no="${c.n}">Preview</button>`:''}${c.src==='mine'?`<button class="btn" data-act="lmPreview" data-id="${esc(c.l.id)}">Preview</button>${canEditLesson(c.l)?`<button class="btn" data-act="lmedit" data-id="${esc(c.l.id)}">Edit</button>`:''}`:''}</div></div>`}).join('')||'<p class="muted">No chapters match these filters.</p>'}
 function chLibrary(){if(CH.asg)return chAssignPanel();
   const all=chCatalog(),subjects=[...new Set(all.map(c=>c.subject))].sort(),grades=[...new Set(all.map(c=>c.grade).filter(Boolean))].sort((a,b)=>a-b);
   return `<section class="card stack"><p class="small muted">Every chapter in one place: the ones you created and the built-in subject chapters. Tick as many as you like, then assign them together to a class, a batch or individual children.</p>
@@ -714,9 +713,11 @@ Object.assign(acts,{
   chsub(d){CH.sub=d.s;CH.asg=null;CH.edit=null;armed=null;lm.view='list';lm.d=null;render()},
   lsnPreview(d){lsnPreview=+d.no;if(window.lessonReset)lessonReset();render();window.scrollTo(0,0)},
   lsnClose(){lsnPreview=0;if(window.lessonReset)lessonReset();render()},
+  chpub(d){const l=T('lessons').find(x=>x.id===d.id);if(!l)return;if(lmCheck(l).length){acts.lmedit(d);toast('Finish the items listed, then publish.',true);return}
+    tPutK('lessons',Object.assign({},l,{status:'published'})).then(()=>{lmApply(T('lessons'));CH.asg={keys:['L:'+l.id]};render();window.scrollTo(0,0)})},
   chall(){chVisible().forEach(c=>{if(!(c.src==='mine'&&c.draft)&&CH.sel.indexOf(c.key)<0)CH.sel.push(c.key)});render()},
   chnone(){CH.sel=[];render()},
-  chasg(d){const keys=d.k?[d.k]:CH.sel.slice();if(!keys.length)return;CH.asg={keys};render();window.scrollTo(0,0)},
+  chasg(d){const keys=d.k?[d.k]:CH.sel.slice();if(!keys.length)return;lsnPreview=0;if(window.lessonReset)lessonReset();CH.asg={keys};render();window.scrollTo(0,0)},
   chcancel(){CH.asg=null;render()},
   chedit(d){CH.edit=d.id;armed=null;render()},chcanceledit(){CH.edit=null;render()},
   chrefresh(){S.tAll(tpin).then(d=>{tdata=d;lmApply(d.lessons||[]);toast('Progress refreshed.');render()}).catch(tfail)},

@@ -23,7 +23,7 @@ add(1,[
  Q('How many tens are in 63?',['6','3','63'],'63 is 6 tens and 3 ones.'),
  T('2 tens and 3 ones make which number?',23),
  M('Match the number to its tens and ones',[['14','1 ten 4 ones'],['41','4 tens 1 one'],['27','2 tens 7 ones'],['72','7 tens 2 ones']]),
- T('Year 2 challenge: 3 hundreds, 4 tens and 7 ones make?',347)]);
+ T('⭐ Star question: 3 hundreds, 4 tens and 7 ones make?',347)]);
 add(2,[
  L('More, fewer, equal','<p><b>More than</b> means a bigger amount. <b>Fewer than</b> means a smaller amount.</p><p class="wordbig center">🍎🍎🍎🍎 &gt; 🍎🍎</p>'),
  Q('Which number is greater?',['52','25'],'5 tens is more than 2 tens.'),
@@ -63,7 +63,7 @@ add(6,[
  T('52 + 16 = ?',68),
  T('76 − 40 = ?',36),
  Q('There are 25 birds. 12 fly away. What do you do?',['Subtract: 25 − 12','Add: 25 + 12'],'Some leave, so there are fewer.'),
- T('Year 2 challenge: 38 + 27 = ?',65,'8 + 7 = 15, so there is one more ten.')]);
+ T('⭐ Star question: 38 + 27 = ?',65,'8 + 7 = 15, so there is one more ten.')]);
 add(7,[
  L('Equal groups and arrays','<p>3 plates with 4 biscuits each: 4 + 4 + 4 = 12.</p><p>An <b>array</b> has rows and columns:</p><p class="wordbig center">🔵🔵🔵🔵<br>🔵🔵🔵🔵<br>🔵🔵🔵🔵</p>'),
  T('4 + 4 + 4 = ?',12),
@@ -78,7 +78,7 @@ add(8,[
  T('Share 10 mangoes between 2 baskets. How many in each?',5),
  Q('Which sharing is equal?',['3 and 3 and 3','4 and 3 and 2','5 and 2 and 2']),
  Q('7 biscuits are shared between 2 children. What happens?',['3 each and 1 left over','4 each','2 each and none left']),
- T('Year 2 challenge: 20 ÷ 5 = ?',4)]);
+ T('⭐ Star question: 20 ÷ 5 = ?',4)]);
 add(9,[
  L('Groups of 2, 5 and 10','<p>2s: 2, 4, 6, 8, 10. &nbsp;5s: 5, 10, 15, 20, 25. &nbsp;10s: 10, 20, 30, 40, 50.</p><p>Numbers in the 5 table end in <b>0 or 5</b>.</p>'),
  C('Say the answer, then tap to check',[['2 × 3','6'],['2 × 7','14'],['5 × 4','20'],['5 × 6','30'],['10 × 3','30'],['10 × 8','80']]),
