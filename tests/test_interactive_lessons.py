@@ -91,7 +91,6 @@ def test_kids_zone_by_grade(page):
         page.go("home"); page.evaluate("localStorage.clear()"); page.evaluate(SEED, grade)
         page.reload(); login(page)
         assert (page.locator("[data-act=play]").count() > 0) == allowed
-        assert page.locator(".navkids").is_visible() == allowed
         for route in ["world", "pune", "boss"]:
             page.go(route, 900)
             assert ("for Grades 1 to 3" in page.locator("#app").inner_text()) != allowed, route
@@ -119,4 +118,28 @@ def test_every_chapter_has_an_assign_button_and_wrong_answers_can_be_retried(pag
     assert "Try again" in page.locator("#lsn").inner_text()
     page.click(f'[data-act=lpmcq][data-i="{page.evaluate("lpStep().answer")}"]')
     assert "Yes!" in page.locator("#lsn").inner_text()
+    assert page.errors == []
+
+
+def test_one_log_in_with_student_and_parent_doors(page):
+    page.go("home")
+    nav = page.locator(".top nav")
+    assert nav.locator('a[href="#login"]').count() == 1
+    assert nav.locator('a[href="#world"], a[href="#kids"]').count() == 0
+    nav.locator('a[href="#login"]').click(); page.wait_for_timeout(300)
+    assert page.locator('.who-card[href="#kids"]').count() == 1
+    page.locator('.who-card[href="#parent"]').click(); page.wait_for_timeout(300)
+    assert page.locator("form[data-form=pvlogin]").count() == 1
+    page.go("learn")
+    text = page.locator("#app").inner_text()
+    assert "Little ones" in text and "Older students" in text
+    assert page.locator('#app a[href="#world"]').count() == 1
+    assert page.errors == []
+
+
+def test_reload_in_marathi_keeps_language_buttons_working(page):
+    page.go("home"); page.evaluate("localStorage.setItem('ct_lang',JSON.stringify('mr'))")
+    page.go("login"); page.reload(); page.wait_for_timeout(600)
+    page.click('[data-act=lang][data-l=en]'); page.wait_for_timeout(300)
+    assert page.locator("#app h1").inner_text() == "Log in"
     assert page.errors == []

@@ -45,7 +45,6 @@ fieldset.ck legend{font-size:14px;font-weight:700;color:var(--muted);padding:0 4
 label.chk{flex-direction:row;align-items:center;gap:8px;font-size:16px;color:var(--ink);font-weight:600;min-width:0;flex:0 1 auto;min-height:40px}
 label.chk input{width:22px;height:22px;min-height:0}
 .msg{white-space:pre-wrap;font:15px/1.5 var(--body);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0}
-.top nav a.navkids{background:linear-gradient(135deg,#2BB3A3,#8E6BD8);color:#fff}
 .kwban{display:flex;gap:16px;align-items:center;text-decoration:none;color:#fff;background:linear-gradient(135deg,#2BB3A3,#2F5A44 55%,#8E6BD8);border-radius:22px;padding:18px 20px}
 .kwban b{font-family:var(--display);font-size:24px;display:block}.kwban span span{opacity:.92}.kwban-isl{font-size:48px}
 .kw{display:flex;flex-direction:column;gap:14px}
@@ -91,7 +90,6 @@ h1,h2{font-family:var(--hand);font-weight:700;letter-spacing:.005em}
 .btn.go{box-shadow:0 3px 0 #B87800}.btn.go:active{transform:translateY(2px);box-shadow:0 1px 0 #B87800}
 .card.fact,.card.step{background:var(--card) linear-gradient(90deg,transparent 22px,rgba(226,88,62,.35) 22px 24px,transparent 24px),repeating-linear-gradient(transparent 0 29px,rgba(80,130,180,.13) 29px 30px);padding-left:36px}
 .card{box-shadow:0 2px 0 var(--line)}
-.top nav a.navkids{background:#B83A24}
 .kwban{background-color:var(--board);background-image:var(--chalk);border:6px solid #8B5E34}
 .ckban{background:var(--warm)}
 @media (prefers-color-scheme:dark){.card.fact,.card.step{background:var(--card)}}
@@ -442,3 +440,12 @@ body.in-lesson .top nav,body.in-lesson .top .langs,body.in-lesson .foot{display:
 .lp-ans{font-size:2.2rem}
 .lp-canvas{width:min(100%,300px,32vh)}
 .lp-nav.stick{position:sticky;bottom:0;z-index:3;padding:10px 0;background:linear-gradient(transparent,var(--bg) 30%)}
+/* log in: student or parent */
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;max-width:640px;margin:0 auto;width:100%}
+.who-card{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:22px 14px;border:3px solid var(--line);border-radius:20px;background:var(--card);color:inherit;text-decoration:none}
+.who-card:hover,.who-card:focus-visible{border-color:var(--gold)}
+.who-card span{font-size:3.4rem;line-height:1.2}
+.who-card b{font-size:1.4rem}
+.who-card small{color:var(--muted);font-size:1rem}
+.center a{font-weight:700}
+.top nav a.nav-kids-login[aria-current]{background:var(--gold);color:#22302A;box-shadow:0 0 0 3px #fff}

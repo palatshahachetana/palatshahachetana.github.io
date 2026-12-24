@@ -13,7 +13,7 @@
   ],
   "shortcuts": [
     { "name": "Teacher console", "url": "./#teacher" },
-    { "name": "Kids' Zone", "url": "./#kids" },
-    { "name": "Kids' World", "url": "./#world" }
+    { "name": "Student login", "url": "./#kids" },
+    { "name": "Free practice", "url": "./#learn" }
   ]
 }

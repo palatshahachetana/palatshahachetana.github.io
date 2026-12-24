@@ -123,7 +123,7 @@ function studentList(){const all=T('students').slice().sort((a,b)=>a.name.locale
   <div class="row"><label>Batch<select id="as-batch"><option value="">None yet</option>${T('batches').map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></label><label>Monthly fee (₹)<input id="as-fee" inputmode="numeric" maxlength="6"></label></div>
   <label class="ckband"><input type="checkbox" id="as-ok" required> A parent or guardian has agreed to us keeping this child’s details (see the Privacy page)</label>
   <div class="row"><button class="btn navy">Add student</button>${!SYNC_URL&&!all.length?`<button type="button" class="btn" data-act="sample">Add 2 sample students to try it</button>`:''}</div>
-  <p class="small muted">The child uses the first name and PIN in the Kids’ Zone. Add parent details on the student’s page.</p></form>`}
+  <p class="small muted">The child uses the first name and PIN under Log in. Add parent details on the student’s page.</p></form>`}
 
 function report(s){const lines=['*'+s.name+"'s progress* (Chetana's Tutoring)"],m=today().slice(0,7),a=attend(s,m);
   if(a.t)lines.push('Classes attended in '+monthName(m)+': '+a.p+' of '+a.t);
@@ -834,7 +834,7 @@ const RE_SNOOZE='ct_reng';
 function reengage(){const sn=ls.get(RE_SNOOZE)||{},cut=addDays(today(),-7),t=today();
   const list=active().filter(s=>{const last=(s.sessions||[]).slice(-1)[0];return(!last||last<cut)&&!(sn[s.id]&&sn[s.id]>t)});if(!list.length)return '';
   return `<section class="card stack reng"><h3>Not practising lately (${list.length})</h3><p class="small muted">No practice on the website for 7 days or more. A friendly nudge usually works.</p>
-  ${list.slice(0,8).map(s=>{const last=(s.sessions||[]).slice(-1)[0],txt=`Hello! ${s.name.split(' ')[0]} hasn’t practised on Kids’ World this week. Ten minutes tonight keeps the streak going: ${location.origin}${location.pathname}#world — Chetana`,l=s.phone?waLink(s.phone,txt):'';
+  ${list.slice(0,8).map(s=>{const last=(s.sessions||[]).slice(-1)[0],txt=`Hello! ${s.name.split(' ')[0]} hasn’t practised on the website this week. Ten minutes tonight keeps the streak going: ${location.origin}${location.pathname}#world — Chetana`,l=s.phone?waLink(s.phone,txt):'';
    return `<div class="item"><div class="grow"><b>${esc(s.name)}</b> <span class="small muted">${last?'last practised '+prettyShort(last):'never practised online'}</span></div>${l?`<a class="btn" href="${l}" target="_blank" rel="noopener">Nudge on WhatsApp</a>`:`<button class="btn" data-act="recopy" data-t="${esc(txt)}">Copy message</button>`}<button class="btn ghost" data-act="resnooze" data-id="${esc(s.id)}">Hide for a week</button></div>`}).join('')}</section>`}
 Object.assign(acts,{
   eboard(d){const e=T('enquiries').find(x=>x.id===d.id);if(!e||!e.board)return;const b=Object.assign({id:newId('lb')},e.board);tPutK('board',b).then(()=>tPutK('enquiries',Object.assign({},e,{boardDone:true}))).then(()=>toast('Added to the leaderboard.'))},
